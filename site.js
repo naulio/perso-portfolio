@@ -454,5 +454,5 @@ const SITE = (() => {
     };
   }
 
-  return { html, activate, setters, wave, MARK, ARROW, SERV, STEPS, MAINT };
+  return { html, activate, setters, wave, MARK, ARROW, SERV, STEPS, MAINT, INC, PLACES, STATEMENT }; // INC, PLACES, STATEMENT : aussi lus par la version téléphone (m/)
 })();

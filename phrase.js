@@ -278,5 +278,5 @@ const PHRASE = (() => {
     return { fit, render, hop, stop() { if (D) D.destroy(); } };
   }
 
-  return { JUSTE, OPT, BASE, MOIS, estimHTML, estim, choixHTML, choix, champs, finHTML, fin };
+  return { JUSTE, OPT, BASE, MOIS, GROUPS, estimHTML, estim, choixHTML, choix, champs, finHTML, fin };
 })();
