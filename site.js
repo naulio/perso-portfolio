@@ -96,7 +96,7 @@ const SITE = (() => {
       <div class="mt-hd">${H2(['Comment ça se passe'])}</div>
       <ol class="mt-tr">${STEPS.map((s, i) => `<li><span class="mt-cv"><canvas data-st="${s.sg}" aria-hidden="true"></canvas></span><div><b>${s.t}</b><p>${s.d}</p></div><span class="mt-k" aria-hidden="true">${i + 1}</span></li>`).join('')}</ol>
       <div class="mt-rule" aria-hidden="true"></div>
-      <svg class="mt-cur" viewBox="0 0 22 30" aria-hidden="true">${ARROW}</svg>
+      <span class="mt-cur" aria-hidden="true"><canvas></canvas></span>
     </div></section>
 
     <section class="s-price" id="tarif">
@@ -366,6 +366,18 @@ const SITE = (() => {
       svB.forEach((b, k) => { b.firstElementChild.style.transform = `scaleX(${k < i ? 1 : k > i ? 0 : p.toFixed(3)})`; });
     }
     const tr = $('.mt-tr'), rule = $('.mt-rule'), mcur = $('.mt-cur');
+    /* la souris de la Méthode : la même que dans l’intro, avec ses yeux. Penchée par la vitesse, elle regarde où elle va,
+       lève les yeux vers le dessin quand elle s’arrête, cligne de temps en temps, et appuie en arrivant sur une étape. */
+    const mo = typeof SOURIS !== 'undefined' ? SOURIS.create(mcur.firstElementChild) : null, mm = { x: 0, y: 0, turn: 0, look: [0, -0.75], lid: 0, press: 0, bt: -1e9, next: 0, hit: -1e9 };
+    if (mo) mo.size(2.5);
+    function souris(now, v) {
+      const go = Math.abs(v) > 0.4, lx = go ? clamp(-v * 0.12, -1, 1) : 0.3 * Math.sin(now / 1900), ly = go ? -0.15 : -0.8;
+      mm.look[0] += (lx - mm.look[0]) * 0.1; mm.look[1] += (ly - mm.look[1]) * 0.1;
+      if (now > mm.next) { mm.bt = now; mm.next = now + 2200 + Math.random() * 3200; }
+      const bu = (now - mm.bt) / 170, pu = (now - mm.hit) / 420;
+      mm.lid = bu >= 0 && bu < 1 ? Math.sin(bu * Math.PI) : 0; mm.press = pu >= 0 && pu < 1 ? Math.sin(pu * Math.PI) : 0;
+      mm.turn = (clamp(v * 0.5, -16, 16) * Math.PI) / 180; mo.draw(mm);
+    }
     let mtV = 0, mtX = null, hover = () => {}, tick = 0, drawn = 0;
     const vis = (m, y, k = 0.1) => m && y + H * (1 + k) > m.y && y - H * k < m.y + m.h;
     const onY = (el, y) => { const t = M.work.y + el.offsetTop; return y + H * 1.15 > t && y - H * 0.15 < t + el.offsetHeight; }; // seulement les reliefs visibles à l’écran
@@ -375,7 +387,7 @@ const SITE = (() => {
       const at = y + 38, inS = (m) => at > m.y && at < m.y + m.h;
       head.classList.toggle('solid', y > 8);
       head.classList.toggle('inv', (inS(M.serv) && (RM || y < M.serv.y + M.serv.h - 1.85 * H)) || inS(M.est) || inS(M.contact));
-      const dk = docked ? y > dockY - 36 : y > dockY; if (dk !== docked) setDock(dk, true);
+      const dk = docked ? y > dockY - 36 : y > dockY; if (dk !== docked) setDock(dk, true); if (gRun) gooFollow();
       if (Math.abs(vel) > 1.2) head.classList.toggle('up', vel > 0 && y > Math.max(H * 0.5, dockY + H * 0.6)); // l’en-tête reste le temps qu’on voie le bouton s’y poser
       if (y < H * 0.5) head.classList.remove('up'); // en haut de page, l’en-tête est toujours là, même après un saut (« Retour en haut »)
       if (ink) ctx.onHero(y, now);
@@ -409,10 +421,10 @@ const SITE = (() => {
           const q = p * (n - 1), k = Math.floor(q), f = q - k, e = f * f * f * (f * (f * 6 - 15) + 10), pos = Math.min(n - 1, k + lerp(f, e, 0.75));
           const x = W / 2 - (pos + 0.5) * cell; mtV = mtX == null ? 0 : lerp(mtV, x - mtX, 0.3); mtX = x;
           tr.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`; rule.style.setProperty('--x', x.toFixed(1) + 'px');
-          mcur.style.transform = `rotate(${clamp(mtV * 0.5, -16, 16).toFixed(1)}deg)`;
+          if (mo) souris(now, mtV);
           st.forEach((s, i) => {
             const d = Math.abs(i - pos);
-            if (d < 0.2 && !s.hit) { s.hit = true; s.r.hit(s.r.W / 2, s.r.H * 0.9); mcur.classList.remove('clk'); void mcur.getBoundingClientRect(); mcur.classList.add('clk'); }
+            if (d < 0.2 && !s.hit) { s.hit = true; s.r.hit(s.r.W / 2, s.r.H * 0.9); mm.hit = now; }
             if (d > 0.6) s.hit = false;
             s.r.amt = 1 - smooth(0.2, 0.85, d) * 0.86; s.li.classList.toggle('on', d < 0.5); if (ink && d < 1.3) s.r.render(now);
           });
@@ -460,28 +472,43 @@ const SITE = (() => {
     const goo = document.createElement('div'); goo.className = 'dk-goo'; goo.hidden = true; goo.setAttribute('aria-hidden', 'true'); goo.innerHTML = '<i></i><i></i><i></i>';
     root.append(fx, goo);
     const [gA, gP, gB] = goo.querySelectorAll('i');
-    let docked = null, dockY = 1e9, gAn = [];
+    let docked = null, dockY = 1e9, gAn = [], gRun = null; // gRun : le trajet en cours
     const pop = (el) => el.animate([{ transform: 'scale(1.08, .86)' }, { transform: 'scale(.97, 1.04)', offset: 0.5 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
+    const rbox = (el) => { const rr = root.getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: b.left - rr.left, y: b.top - rr.top, w: b.width, h: b.height }; };
+    /* La goutte se recale à chaque image sur les deux places réelles : en remontant vite, la page bouge pendant le trajet,
+       et la place de l’accueil avec elle. Sans ça, la goutte se posait là où était le bouton, puis il sautait à sa vraie place. */
+    const KX = [[0, 0], [0.18, -0.02], [0.55, 0.55], [0.84, 1], [1, 1]], KY = [[0, 0], [0.18, -0.08], [0.55, 0.62], [0.84, 1], [1, 1]]; // l’avancée de la goutte (les clés de gP)
+    const kAt = (K, u) => { for (let i = 1; i < K.length; i++) if (u <= K[i][0]) return lerp(K[i - 1][1], K[i][1], (u - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return 1; };
+    function gooFollow() {
+      const vw = root.clientWidth, vh = root.clientHeight, cl = (b) => ({ ...b, x: clamp(b.x, 0, vw - b.w), y: clamp(b.y, 0, vh - b.h) }); // une place sortie de l’écran compte pour son bord : la goutte ne s’envole pas
+      const r = gRun, s = cl(rbox(r.src)), t = cl(rbox(r.dst)), L = Math.min(s.x, t.x) - 40, T = Math.min(s.y, t.y) - 40, u = clamp(gAn[0].effect.getComputedTiming().progress || 0, 0, 1);
+      Object.assign(goo.style, { left: L + 'px', top: T + 'px', width: Math.max(s.x + s.w, t.x + t.w) + 40 - L + 'px', height: Math.max(s.y + s.h, t.y + t.h) + 40 - T + 'px' });
+      const place = (el, b) => Object.assign(el.style, { left: b.x - L + 'px', top: b.y - T + 'px', width: b.w + 'px', height: b.h + 'px' });
+      place(gA, s); place(gP, s); place(gB, t);
+      gP.style.translate = `${((t.x - s.x - r.dx) * kAt(KX, u)).toFixed(1)}px ${((t.y - s.y - r.dy) * kAt(KY, u)).toFixed(1)}px`;
+    }
+    function gooEnd() { const d = gRun ? gRun.d : docked; gAn.forEach((a) => a.cancel()); gAn = []; gRun = null; goo.hidden = true; gP.style.translate = ''; return d; }
     function setDock(d, anim) {
       if (d === docked) return; const first = docked === null; docked = d;
       hcta.inert = !d; cta.inert = d; hcta.toggleAttribute('aria-hidden', !d); cta.toggleAttribute('aria-hidden', d);
-      gAn.forEach((a) => a.cancel()); gAn = []; goo.hidden = true;
+      // demi-tour en plein trajet : la goutte rebrousse chemin depuis là où elle est, au lieu de repartir du début
+      if (gRun && anim && !RM) { gRun.d = d; gAn.forEach((a) => a.reverse()); return; }
+      gooEnd();
       if (!anim || RM || first) { head.classList.toggle('dock', d); cta.style.visibility = d ? 'hidden' : ''; return; }
-      const rr = root.getBoundingClientRect(), box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left - rr.left, y: b.top - rr.top, w: b.width, h: b.height }; };
-      const s = box(d ? cta : hcta), t = box(d ? hcta : cta), L = Math.min(s.x, t.x) - 40, T = Math.min(s.y, t.y) - 40;
-      Object.assign(goo.style, { left: L + 'px', top: T + 'px', width: Math.max(s.x + s.w, t.x + t.w) + 40 - L + 'px', height: Math.max(s.y + s.h, t.y + t.h) + 40 - T + 'px', color: getComputedStyle(d ? cta : hcta).backgroundColor });
-      const place = (el, r) => Object.assign(el.style, { left: r.x - L + 'px', top: r.y - T + 'px', width: r.w + 'px', height: r.h + 'px' });
-      place(gA, s); place(gP, s); place(gB, t); goo.hidden = false;
+      const s = rbox(d ? cta : hcta), t = rbox(d ? hcta : cta);
+      goo.style.color = getComputedStyle(d ? cta : hcta).backgroundColor;
+      gRun = { src: d ? cta : hcta, dst: d ? hcta : cta, dx: t.x - s.x, dy: t.y - s.y, d };
       if (d) cta.style.visibility = 'hidden'; else head.classList.remove('dock');
       const dx = t.x - s.x, dy = t.y - s.y, sx = t.w / s.w, sy = t.h / s.h, D = 480, ez = 'cubic-bezier(.45,0,.25,1)';
       const tf = (u, a, b, kx = 1, ky = 1) => `translate(${(dx * a).toFixed(1)}px, ${(dy * b).toFixed(1)}px) scale(${(lerp(1, sx, u) * kx).toFixed(3)}, ${(lerp(1, sy, u) * ky).toFixed(3)})`;
       // la goutte se tasse, s’étire vers sa place, s’y écrase un peu ; l’ancienne place se vide, la nouvelle se remplit
-      gAn = [gP.animate([{ transform: tf(0, 0, 0) }, { transform: tf(0.1, -0.02, -0.08, 0.96, 1.12), offset: 0.18 }, { transform: tf(0.6, 0.55, 0.62, 0.86, 1.32), offset: 0.55 }, { transform: tf(1, 1, 1, 1.1, 0.84), offset: 0.84 }, { transform: tf(1, 1, 1) }], { duration: D, easing: ez, fill: 'forwards' }),
-        gA.animate([{ transform: 'scale(1)' }, { transform: 'scale(.62, .5)', offset: 0.35 }, { transform: 'scale(0)', offset: 0.62 }, { transform: 'scale(0)' }], { duration: D, easing: ez, fill: 'forwards' }),
-        gB.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: 0.42 }, { transform: 'scale(.5, .4)', offset: 0.6 }, { transform: 'scale(1.06, .92)', offset: 0.86 }, { transform: 'scale(1)' }], { duration: D, easing: ez, fill: 'forwards' })];
+      const fl = { duration: D, easing: ez, fill: 'both' }; // « both » : rejouée à l’envers, la goutte garde sa première image jusqu’au bout
+      gAn = [gP.animate([{ transform: tf(0, 0, 0) }, { transform: tf(0.1, -0.02, -0.08, 0.96, 1.12), offset: 0.18 }, { transform: tf(0.6, 0.55, 0.62, 0.86, 1.32), offset: 0.55 }, { transform: tf(1, 1, 1, 1.1, 0.84), offset: 0.84 }, { transform: tf(1, 1, 1) }], fl),
+        gA.animate([{ transform: 'scale(1)' }, { transform: 'scale(.62, .5)', offset: 0.35 }, { transform: 'scale(0)', offset: 0.62 }, { transform: 'scale(0)' }], fl),
+        gB.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: 0.42 }, { transform: 'scale(.5, .4)', offset: 0.6 }, { transform: 'scale(1.06, .92)', offset: 0.86 }, { transform: 'scale(1)' }], fl)];
+      gooFollow(); goo.hidden = false;
       gAn[0].onfinish = () => {
-        gAn.forEach((a) => a.cancel()); gAn = []; goo.hidden = true;
-        if (d) { head.classList.add('dock'); pop(hcta); } else { cta.style.visibility = ''; pop(cta); [...cta.children].forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); }
+        if (gooEnd()) { head.classList.add('dock'); pop(hcta); } else { cta.style.visibility = ''; pop(cta); [...cta.children].forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); }
       };
     }
 

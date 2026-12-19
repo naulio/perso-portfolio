@@ -37,7 +37,7 @@ body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--text);
 .dof[data-m=macro] { -webkit-mask-image: linear-gradient(to bottom, #000 8%, transparent 36%, transparent 70%, #000 96%); mask-image: linear-gradient(to bottom, #000 8%, transparent 36%, transparent 70%, #000 96%); }
 .hand { position: absolute; left: 0; top: 0; width: 22px; height: auto; overflow: visible; opacity: 0; pointer-events: none; transform-origin: 4.5% 3.3%; }
 .hand { z-index: 56; opacity: 1; }
-.hand path { fill: var(--ink); stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; } :is(.hand, .mt-cur) circle { fill: #fff; }
+.hand path { fill: var(--ink); stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; } .hand circle { fill: #fff; }
 .v4-stage[data-state=playing], .v4-stage[data-state=playing] .skip ~ *, .v4-stage[data-hand] { cursor: none; }
 
 .v4-stage[data-state=done]:not([data-hand]) { cursor: var(--cur); }
@@ -267,10 +267,9 @@ body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--text);
               linear-gradient(to right, var(--ink) 2px, transparent 2px) var(--o) 0 / var(--u) 34px repeat-x,
               linear-gradient(to right, var(--ink) 1.5px, transparent 1.5px) var(--o) 0 / calc(var(--u) / 2) 24px repeat-x,
               linear-gradient(to right, var(--ink) 1px, transparent 1px) var(--o) 0 / calc(var(--u) / 20) 14px repeat-x; }
-.mt-cur { position: absolute; left: 50%; bottom: calc(22cqh - 136px); width: 52px; margin-left: -2.4px; height: auto; overflow: visible; transform-origin: 4.5% 3.3%; transform: rotate(0deg); }
-.mt-cur path { fill: var(--orange); stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; }
-.mt-cur.clk { animation: v4clk .42s var(--out); }
-@keyframes v4clk { 30% { scale: .78; } }
+/* la souris de la Méthode : la mascotte de l’intro (m/souris.js), dessinée à plat. Ce point est sa pointe, sous le numéro de l’étape. */
+.mt-cur { position: absolute; left: 50%; bottom: calc(22cqh - 67.5px); width: 0; height: 0; pointer-events: none; }
+.mt-cur canvas { position: absolute; left: 0; top: 0; }
 
 /* ============================== Tarif ============================== */
 /* Tout tient sur un écran (vote v6) : le prix à gauche, ce qu’il comprend à droite, les limites en bas. */
