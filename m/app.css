@@ -21,6 +21,15 @@ a { color: inherit; }
 .top { position: fixed; inset: 0 0 auto; z-index: 20; height: var(--top); padding: var(--st) var(--pad) 0; display: flex; align-items: center; justify-content: space-between; background: var(--bg); color: var(--ink); transition: background .35s, color .35s, transform .6s var(--out); }
 .app[data-dark] .top { background: var(--ink); color: #fff; }
 .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 12px; }
+/* revoir l’intro : petit bouton rond à côté du nom */
+.re { display: grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid var(--hair); border-radius: 50%; color: inherit; transition: border-color .3s, transform .2s; }
+.re svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.re:active { transform: scale(.92); border-color: var(--or); }
+.re { transition: border-color .3s, transform .3s, opacity .3s; } .re.off { opacity: 0; transform: scale(.6); pointer-events: none; } /* seulement sur l’accueil */
+.pill.hd-dv { transition: opacity .3s, transform .35s cubic-bezier(.3, 1.5, .5, 1), background-color .3s, color .3s; } .pill.hd-dv.off { opacity: 0; transform: translateY(14px) scale(.7); pointer-events: none; } /* sur l’accueil, c’est le grand bouton qui demande le devis */
+.re:focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
+.app[data-dark] .re { border-color: rgba(255, 255, 255, .32); }
 .logo .s-mark { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .logo span { font: 900 19px/1 var(--disp); font-stretch: 118%; letter-spacing: -.01em; }
 .pill { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 99px; background: var(--ink); color: #fff; font: 600 16px/1 var(--text); text-decoration: none; transition: transform .25s var(--spring), background .2s, color .2s; }
@@ -67,7 +76,7 @@ a { color: inherit; }
 .home-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .home-low { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--bot) + clamp(14px, 3svh, 30px)); display: grid; gap: clamp(14px, 2.6svh, 24px); pointer-events: none; }
 .home-low > * { pointer-events: auto; }
-.home-low .sub { margin: 0; font-size: clamp(15px, 4.2vw, 18px); line-height: 1.42; color: var(--ink2); max-width: 30em; }
+.home-low .sub { margin: 0; font-size: clamp(16px, 4.5vw, 19px); line-height: 1.38; color: var(--ink); max-width: 30em; letter-spacing: -.01em; } .home-low .sub b { font-weight: 600; }
 .home-low .act .pill { flex: 1 1 auto; }
 
 /* ============================== 2. Studio ============================== */
@@ -103,7 +112,7 @@ a { color: inherit; }
 .wk-t { display: grid; gap: 4px; }
 .wk-t b { font: 900 clamp(18px, 6cqw, 26px)/1 var(--disp); font-stretch: 110%; }
 .wk-t em { font-style: normal; font-size: 14px; color: var(--ink2); }
-.wk-t i { font-style: normal; font-weight: 600; font-size: 14px; margin-top: 6px; }
+.wk-t em i { font-style: normal; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .wk-i:active .wk-t i { color: var(--or); }
 
 /* ============================== 5. Méthode ============================== */

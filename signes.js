@@ -1,7 +1,7 @@
 /* UCLICKED — v8 : les Signes, tracés par la carte graphique (lignes.js). Six redessinés après le vote v4 : formes massives, pleins et vides francs, plus de demi-teintes.
    Un vocabulaire de pictogrammes dessinés à la main dans une boîte 100 × 100 (hauteur = opacité), puis rendus
    par la même trame de lignes que le titre : là où il y a du dessin, les lignes se soulèvent et s’épaississent.
-   `relief()` sait aussi transformer un dessin en un autre, l’ancien s’aplatit au passage d’une onde. */
+   `relief()` sait aussi transformer un dessin en un autre : la composition se casse en segments et se recompose. */
 const SIGNES = (() => {
   const { clamp, smooth } = TRAME;
 
@@ -49,14 +49,21 @@ const SIGNES = (() => {
       g.translate(54, 43); g.rotate(Math.PI * 0.75); add(rr(-50, -14, 15, 28, 5)); add(rr(-30, -14, 52, 28)); add(poly([27, -14], [27, 14], [56, 0])); cut(rr(-35, -20, 5, 40)); cut(rr(22, -20, 4.5, 40));
     } },
     molette: { n: 'Molette', f: ({ add, cut, set, rr, poly }) => { add(rr(27, 4, 46, 78, 23)); cut(rr(43, 14, 14, 28, 7)); set(rr(46.5, 18, 7, 15, 3.5)); cut(rr(24, 46, 52, 4)); add(poly([36, 87], [64, 87], [50, 99])); } },
-    plante: { n: 'Plante', f: ({ add, cut, curve, poly, rr }) => {
-      add(rr(22, 66, 56, 11, 2)); add(poly([27, 80], [73, 80], [66, 99], [34, 99])); curve((c) => { c.moveTo(50, 66); c.quadraticCurveTo(48, 44, 51, 24); }, 5.5);
-      const leaf = (x, y, dx, dy) => (c) => { c.moveTo(x, y); c.quadraticCurveTo(x + dx * 0.15, y + dy * 1.15, x + dx, y + dy); c.quadraticCurveTo(x + dx * 0.95, y - dy * 0.1, x, y); };
-      add(leaf(50, 56, 37, -22)); add(leaf(49, 46, -37, -23)); add((c) => { c.moveTo(51, 32); c.quadraticCurveTo(34, 14, 51, 0); c.quadraticCurveTo(68, 14, 51, 32); }); cut(rr(26, 77, 50, 3));
-    } },
+    plante: { n: 'Plante', f: (k) => plant(k) },
+    'plante-d': { n: 'Plante sans sa feuille de droite', f: (k) => plant(k, 'd') },
+    'plante-g': { n: 'Plante sans sa feuille de gauche', f: (k) => plant(k, 'g') },
     haltere: { n: 'Haltère', f: ({ add, cut, rr }) => { add(rr(28, 43, 44, 14, 2)); [[3, 33, 10, 34], [15, 20, 15, 60], [70, 20, 15, 60], [87, 33, 10, 34]].forEach(([x, y, w, h]) => add(rr(x, y, w, h, 4))); cut(rr(31.5, 40, 3, 20)); cut(rr(65.5, 40, 3, 20)); } },
     porte: { n: 'Porte ouverte', f: ({ add, cut, poly, rr, circ }) => { add(rr(5, 10, 53, 82, 2)); cut(rr(15, 21, 38, 80)); add(poly([60, 9], [93, 0], [93, 100], [60, 92])); cut(rr(56.5, 4, 3.5, 94)); cut(circ(84, 53, 4.4)); } },
   };
+
+  /* la plante et ses deux feuilles (une feuille peut tomber : elle manque le temps de repousser) */
+  const LEAF = { d: [50, 56, 37, -22], g: [49, 46, -37, -23] };
+  const leafPath = (x, y, dx, dy) => (c) => { c.moveTo(x, y); c.quadraticCurveTo(x + dx * 0.15, y + dy * 1.15, x + dx, y + dy); c.quadraticCurveTo(x + dx * 0.95, y - dy * 0.1, x, y); };
+  function plant({ add, cut, curve, poly, rr }, no) {
+    add(rr(22, 66, 56, 11, 2)); add(poly([27, 80], [73, 80], [66, 99], [34, 99])); curve((c) => { c.moveTo(50, 66); c.quadraticCurveTo(48, 44, 51, 24); }, 5.5);
+    ['d', 'g'].forEach((s) => { if (s !== no) add(leafPath(...LEAF[s])); });
+    add((c) => { c.moveTo(51, 32); c.quadraticCurveTo(34, 14, 51, 0); c.quadraticCurveTo(68, 14, 51, 32); }); cut(rr(26, 77, 50, 3));
+  }
 
   /* gabarits de pages pour les emplacements de projets (dessinés dans w × h) */
   const PAGES = {
@@ -78,15 +85,15 @@ const SIGNES = (() => {
     const st = Object.assign({ ink: '#111', bg: '#fff', accent: '#E8432A', hair: 0.7, lift: 2.1, weight: 0.52, breathe: 0.1, pad: 0.1, outside: true, heat: 1, maxDpr: 2 }, o);
     let W = 0, H = 0, P = 10, step = 3, cols = 0, rows = 0, dpr = 1, A = null, B = null, mo = null, cache = {}, keyA = null;
     const ptr = { x: 0, y: 0, tx: 0, ty: 0, a: 0, ta: 0 };
-    let wave = null, press = null, amt = 1;
-    let xs, ys, ws, hw, ht, one, gnd;
+    let press = null, amt = 1;
+    let xs, ys, ws, hw, ht, one, gnd, mv;
 
     function size(w, h, pitch) {
       dpr = Math.min(st.maxDpr, window.devicePixelRatio || 1) * (st.scale || 1);
       W = Math.max(1, Math.round(w)); H = Math.max(1, Math.round(h)); P = pitch; step = Math.max(1, P / 4);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       cols = Math.ceil(W / step) + 1; rows = Math.floor(H / P);
-      [xs, ys, ws, hw, ht, one, gnd] = Array.from({ length: 7 }, () => new Float32Array(cols)); one.fill(1);
+      [xs, ys, ws, hw, ht, one, gnd, mv] = Array.from({ length: 8 }, () => new Float32Array(cols)); one.fill(1);
       for (let j = 0; j < cols; j++) xs[j] = j * step;
       cache = {}; const k = keyA; A = B = mo = null; keyA = null; if (k) show(k);
     }
@@ -102,38 +109,50 @@ const SIGNES = (() => {
       return (cache[key] = f);
     }
     function show(key) { keyA = key; if (W > 1) { A = field(key); B = null; mo = null; } }
-    /* transforme le dessin courant en un autre, en onde depuis (ox, oy) */
-    function morph(key, ox = W / 2, oy = H / 2) {
+    /* transforme le dessin courant en un autre. Par défaut, la composition se recompose : chaque ligne se casse en segments,
+       qui retombent à plat puis remontent au nouveau dessin, rangée après rangée, en moins de 0,7 s. 'grow' : seules les
+       parties qui changent poussent, du bas vers le haut. Un nouvel appel pendant la transition repart de ce qui est affiché. */
+    const hs = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+    const back = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; // arrive avec un léger dépassement
+    let tk = 0; // avancement de la dernière cellule calculée : 0 pas partie, 1 arrivée
+    function tv(i, r, j, y0, mt) {
+      const a = A[i], b = B[i];
+      if (mo.grow) { tk = clamp((mt - (1 - y0 / H) * 420) / 460, 0, 1); return a + (b - a) * smooth(0, 1, tk); }
+      tk = clamp((mt - (r / rows) * 240 - hs(j >> 2, r) * 120) / 300, 0, 1); // un segment = 4 colonnes, chacun part à son heure
+      if (tk <= 0) return a; if (tk >= 1) return b;
+      const v = tk < 0.45 ? a * (1 - smooth(0, 1, tk / 0.45)) : tk > 0.55 ? b * back((tk - 0.55) / 0.45) : 0;
+      return Math.round(v * 5) / 5; // par marches : des pixels, pas une courbe
+    }
+    function morph(key, mode) {
       if (key === keyA && !mo) return;
       if (!A) return show(key);
-      if (mo) A = B;
-      keyA = key; B = field(key); mo = { x: ox, y: oy, t: performance.now() }; wave = { x: ox, y: oy, t: mo.t };
+      const now = performance.now();
+      if (mo) { const S = new Float32Array(A.length), mt = now - mo.t; for (let r = 0; r < rows; r++) { const y0 = y0r(r); for (let j = 0; j < cols; j++) S[r * cols + j] = tv(r * cols + j, r, j, y0, mt); } A = S; }
+      keyA = key; B = field(key); mo = { t: now, grow: mode === 'grow', end: mode === 'grow' ? 900 : 680 };
     }
-    function hit(x, y) { wave = { x, y, t: performance.now() }; press = { t: performance.now() }; }
+    /* un appui : le dessin s’enfonce et rebondit, sans onde */
+    function hit() { press = { t: performance.now() }; }
 
     function render(now) {
       if (!A) return false;
       ptr.x += (ptr.tx - ptr.x) * 0.2; ptr.y += (ptr.ty - ptr.y) * 0.2; ptr.a += (ptr.ta - ptr.a) * 0.12;
-      const diag = Math.hypot(W, H), SP = diag / 900;
-      let R = 0, wa = 0;
-      if (wave) { const d = now - wave.t; R = d * SP; wa = Math.max(0, 1 - d / 1300); if (wa <= 0) wave = null; }
-      let mR = 0; if (mo) { mR = (now - mo.t) * SP; if (mR > diag + P * 14) { A = B; B = null; mo = null; } }
+      let mt = 0; if (mo) { mt = now - mo.t; if (mt > mo.end) { A = B; B = null; mo = null; } }
       let pk = 1; if (press) { const d = (now - press.t) / 520; if (d >= 1) press = null; else pk = 1 - 0.75 * Math.exp(-d * 5) * Math.cos(d * 9); }
       const lift = st.lift * P, weight = st.weight * P, tt = now * 0.0015, fn = typeof amt === 'function' ? amt : null, s2 = 2 * (P * 5) ** 2;
-      const hot = ptr.a > 0.05 && st.heat, hr = Math.max(30, P * 9 * ptr.a), wt = wave && wa > 0.25, tint = wt || hot;
+      const hot = ptr.a > 0.05 && st.heat, hr = Math.max(30, P * 9 * ptr.a);
       /* une rangée : hauteurs et épaisseurs ; renvoie vrai s’il y a du dessin */
       const row = (r) => {
         const y0 = y0r(r); let any = false;
         for (let j = 0; j < cols; j++) {
           const x = xs[j], i = r * cols + j;
-          let v = A[i];
-          if (mo) { const m = smooth(0, P * 12, mR - Math.hypot(x - mo.x, y0 - mo.y)); v = v * Math.max(0, 1 - m * 2) + B[i] * Math.max(0, m * 2 - 1); }
+          let v = A[i]; mv[j] = 0;
+          if (mo) { v = tv(i, r, j, y0, mt); if (!mo.grow && tk > 0 && tk < 1) mv[j] = Math.max(A[i], B[i]) > 0.05 && hs(j >> 2, r + 7) < 0.17 ? 2 : 1; } // 2 : un segment sur trois du dessin passe à l’orange
           v *= (fn ? fn(x / W, y0 / H) : amt) * pk;
           let dy = -lift * v;
           if (v > 0.01) { any = true; if (st.breathe) dy += Math.sin(x * 0.016 + y0 * 0.03 + tt) * P * st.breathe * v; }
           if (ptr.a > 0.01) { const dx = x - ptr.x, d = y0 - ptr.y; dy += (d >= 0 ? 1 : -1) * P * 0.9 * Math.exp(-(dx * dx + d * d) / s2) * ptr.a; }
-          if (wave) { const u = (Math.hypot(x - wave.x, y0 - wave.y) - R) / (P * 4); if (u > -3 && u < 3) dy += Math.sin(u * 3) * Math.exp(-u * u) * P * 0.8 * wa; }
           ys[j] = y0 + dy; ws[j] = (st.outside ? st.hair : 0) + (weight + (st.outside ? 0 : st.hair)) * Math.max(0, v);
+          if (mv[j] && ((j & 3) === 0 || (j & 3) === 3)) ws[j] = 0; // les lignes en mouvement se cassent en segments
         }
         return any;
       };
@@ -145,7 +164,7 @@ const SIGNES = (() => {
           const y0 = y0r(r);
           for (let j = 0; j < cols; j++) {
             hw[j] = ws[j] / 2; gnd[j] = y0 + 0.5; ht[j] = 0;
-            if (wt) ht[j] = Math.max(0, 1 - Math.abs(Math.hypot(xs[j] - wave.x, ys[j] - wave.y) - R) / (P * 5));
+            if (mv[j] === 2) ht[j] = 1;
             else if (hot) ht[j] = Math.min(1, Math.max(0, (1 - Math.hypot(xs[j] - ptr.x, ys[j] - ptr.y) / hr) / 0.65));
           }
           if (any && st.bg) api.curtain(L, 0, cols);
@@ -155,8 +174,7 @@ const SIGNES = (() => {
       if (!ok) {
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
         let ink = st.ink;
-        if (wt) { const r0 = Math.max(0, R - P * 5), r1 = R + P * 5, gr = g.createRadialGradient(wave.x, wave.y, r0, wave.x, wave.y, r1); gr.addColorStop(0, st.ink); gr.addColorStop(0.5, st.accent); gr.addColorStop(1, st.ink); ink = gr; }
-        else if (hot) { const gr = g.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, hr); gr.addColorStop(0, st.accent); gr.addColorStop(0.35, st.accent); gr.addColorStop(1, st.ink); ink = gr; }
+        if (hot) { const gr = g.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, hr); gr.addColorStop(0, st.accent); gr.addColorStop(0.35, st.accent); gr.addColorStop(1, st.ink); ink = gr; }
         for (let r = 0; r < rows; r++) {
           const any = row(r); if (!any && !st.outside) continue;
           const y0 = y0r(r);
@@ -167,18 +185,21 @@ const SIGNES = (() => {
           g.closePath(); g.fill();
         }
       }
-      return !!(wave || mo || press) || Math.abs(ptr.ta - ptr.a) > 0.01 || Math.abs(ptr.tx - ptr.x) > 0.4 || Math.abs(ptr.ty - ptr.y) > 0.4;
+      return !!(mo || press) || Math.abs(ptr.ta - ptr.a) > 0.01 || Math.abs(ptr.tx - ptr.x) > 0.4 || Math.abs(ptr.ty - ptr.y) > 0.4;
     }
-    /* branche la souris sur un élément : chaleur au survol, onde au clic */
-    function listen(el) {
+    /* branche la souris sur un élément : chaleur au survol, enfoncement au clic (ou down(x, y, e) à la place) */
+    function listen(el, down) {
       const pos = (e) => { const b = cv.getBoundingClientRect(), k = W / (b.width || 1); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
       const mv = (e) => { const [x, y] = pos(e); if (ptr.a < 0.05) { ptr.x = x; ptr.y = y; } ptr.tx = x; ptr.ty = y; ptr.ta = 1; };
-      const lv = () => { ptr.ta = 0; }, dn = (e) => hit(...pos(e));
+      const lv = () => { ptr.ta = 0; }, dn = (e) => (down ? down(...pos(e), e) : hit());
       el.addEventListener('pointermove', mv); el.addEventListener('pointerleave', lv); el.addEventListener('pointerdown', dn);
       return () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerleave', lv); el.removeEventListener('pointerdown', dn); };
     }
-    return { size, show, morph, hit, render, listen, set amt(v) { amt = v; }, get amt() { return amt; }, get W() { return W; }, get H() { return H; }, get key() { return keyA; }, st };
+    /* où tombe la boîte 100 × 100 du dessin dans le canevas (pixels CSS), lignes levées comprises */
+    const box = () => { const s = Math.min(W, H) * (1 - st.pad * 2); return { x: (W - s) / 2, y: (H - s) / 2 + P * st.lift * 0.35 - P * st.lift, s, P, weight: st.weight, hair: st.hair, r0: y0r(0) - P * st.lift }; };
+    const warm = (ks) => { if (W > 1) ks.forEach(field); }; // prépare des dessins à l’avance (10 à 40 ms chacun)
+    return { size, show, morph, hit, render, listen, box, warm, set amt(v) { amt = v; }, get amt() { return amt; }, get W() { return W; }, get H() { return H; }, get key() { return keyA; }, st };
   }
 
-  return { D, PAGES, paint, relief, kit, ids: Object.keys(D) };
+  return { D, PAGES, LEAF, leafPath, paint, relief, kit, ids: Object.keys(D) };
 })();

@@ -126,16 +126,31 @@ const MINTRO = (() => {
         g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, h = i % 10 === 0 ? 9 : i % 5 === 0 ? 6 : 3.5; g.moveTo(x, y); g.lineTo(x, y + h); } g.stroke(); g.globalAlpha = 1;
       }
 
+      // la cote, sous la réglette : ce qu’on fabrique. Le texte d’abord, puis le trait s’étire du milieu vers les bords
+      function cote(k) {
+        if (k <= 0) return; const y = Math.round(yI + fsI * 0.24 + 9 + Math.max(20, fsI * 0.36)), x0 = xI, x1 = xI + mI.w, cx = (x0 + x1) / 2, txt = 'sites web sur mesure';
+        g.font = '600 13.5px "Familjen Grotesk", system-ui, sans-serif'; const tw = g.measureText(txt).width, a0 = cx - tw / 2 - 9, a1 = cx + tw / 2 + 9;
+        g.globalAlpha = seg(k, 0, 0.35); g.fillStyle = '#fff'; g.fillRect(a0, y - 12, a1 - a0, 24); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, cx, y + 0.5); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
+        const u = EZ.io(seg(k, 0.2, 0.82)), e = seg(k, 0.82, 1); g.strokeStyle = '#111'; g.lineWidth = 1.6; g.beginPath();
+        if (u > 0) { g.moveTo(a0, y); g.lineTo(a0 - (a0 - x0) * u, y); g.moveTo(a1, y); g.lineTo(a1 + (x1 - a1) * u, y); }
+        if (e > 0) { g.moveTo(x0, y - 7 * e); g.lineTo(x0, y + 7 * e); g.moveTo(x1, y - 7 * e); g.lineTo(x1, y + 7 * e); }
+        g.stroke();
+      }
+
       /* ---------------- Les images ---------------- */
       let state = 'idle', t0 = 0, raf = 0, swapped = false, ctaOn = false, pressed = false, ui = false, over = false;
       // au repos, le champ est dessiné une fois ; il ne bouge que sous le pointeur (souris d’ordinateur) : rien ne tourne pour rien
-      let idleDrawn = false;
+      let idleDrawn = false, idle0 = 0, coteK = -1;
       function renderIdle(now) {
+        if (!idle0) idle0 = now;
         const was = ptr.a; ptr.a += (ptr.ta - ptr.a) * 0.14; if (Math.abs(ptr.ta - ptr.a) < 0.004) ptr.a = ptr.ta;
-        if (idleDrawn && ptr.a === was && ptr.a < 0.004) return;
-        const q = toS(ptr.x, ptr.y, Z0);
-        A.paintTitle(DL, now, { z: Z0, band: null, lines: 0, swell: 0, extra: [{ l: WL, amt: () => 1 }], ptr: ptr.a > 0.01 ? { x: q.x, y: q.y, a: ptr.a } : null, heat: ptr.a, accent: ptr.a > 0.02 ? OR : null });
-        if (!idleDrawn) { penClear(); ruler(1); } idleDrawn = true;
+        if (!(idleDrawn && ptr.a === was && ptr.a < 0.004)) {
+          const q = toS(ptr.x, ptr.y, Z0);
+          A.paintTitle(DL, now, { z: Z0, band: null, lines: 0, swell: 0, extra: [{ l: WL, amt: () => 1 }], ptr: ptr.a > 0.01 ? { x: q.x, y: q.y, a: ptr.a } : null, heat: ptr.a, accent: ptr.a > 0.02 ? OR : null });
+        }
+        const ck = clamp((now - idle0 - 400) / 1100, 0, 1); // la cote se trace une fois, puis plus rien ne bouge
+        if (!idleDrawn || ck !== coteK) { coteK = ck; penClear(); ruler(1); cote(ck); }
+        idleDrawn = true;
       }
       function render(t, now) {
         const cam = camAt(t);
@@ -197,7 +212,13 @@ const MINTRO = (() => {
         else el.remove();
         pagesEl.inert = false; A.setIntro(null); done();
       }
-      const key = (e) => { if (e.key === 'Escape') finish(true); };
+      const key = (e) => {
+        if (e.key === 'Escape') finish(true);
+        else if (state === 'idle' && ['ArrowDown', 'PageDown', ' ', 'Spacebar'].includes(e.key)) { e.preventDefault(); start(null); }
+      };
+      /* le premier geste : glisser ou faire défiler l’écran d’ouverture lance le film, comme un toucher */
+      el.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (state === 'idle') start(p ? { x: p.clientX, y: p.clientY } : null); }, { passive: true });
+      el.addEventListener('wheel', (e) => { if (state === 'idle' && e.deltaY > 0) start(null); }, { passive: true });
       addEventListener('keydown', key);
       A.onResize = () => finish(true);
       el.querySelector('.it-hit').addEventListener('click', (e) => start(e.detail ? { x: e.clientX, y: e.clientY } : null));
@@ -207,6 +228,7 @@ const MINTRO = (() => {
       A.mouse.film({ x: -300, y: -300, a: 0 });
       el.querySelector('.it-hit').focus({ preventScroll: true });
       raf = requestAnimationFrame(loop);
+      if (o.go) requestAnimationFrame(() => requestAnimationFrame(() => start(null))); // « Revoir l’intro » : le film part tout de suite
     });
   }
 
@@ -246,6 +268,13 @@ APP.ready.then(() => {
   const h = location.hash; let vu = false;
   try { vu = !!localStorage.getItem('uclicked-vu-m'); } catch (e) { /* stockage indisponible */ }
   const mark = () => { try { localStorage.setItem('uclicked-vu-m', '1'); } catch (e) { /* rien */ } };
+  /* « Revoir l’intro » (à côté du logo, seulement sur l’accueil) : la page fond, le film complet repart, il finit sur l’accueil */
+  let busy = false;
+  APP.onReplay = () => {
+    if (busy) return; busy = true;
+    const pg = document.getElementById('pages'), out = pg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+    out.onfinish = () => { MINTRO.play(APP, { go: true }).then(() => { APP.start(); busy = false; }); out.cancel(); };
+  };
   if (APP.RM() || h === '#final') { APP.start(); mark(); return; }
   MINTRO.play(APP, { short: vu && h !== '#intro' }).then(() => { APP.start(); mark(); });
 });

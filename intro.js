@@ -61,7 +61,7 @@ const INTRO = (() => {
   const ease5 = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
   const move = (t0, t1, a, b) => (t) => lerp(a, b, ease5((t - t0) / (t1 - t0)));
 
-  /* o : { head: [lignes], short, dpr, mode: live|still|final, still, startAt, speed, onState } */
+  /* o : { head: [lignes], short, dpr, mode: live|still|final, still, startAt, speed, onState, go (part tout de suite), onReplay (bouton « Revoir l’intro ») } */
   function create(host, opts) {
     const o = Object.assign({ head: ['Bon,', 'vous avez', 'cliqué.'], short: false, speed: 1, onState: null }, opts);
     const END = o.short ? R.END : K.END;
@@ -81,7 +81,7 @@ const INTRO = (() => {
       <div class="dof" aria-hidden="true"></div>
       <canvas class="cv-cur" aria-hidden="true"></canvas>
       <div class="idle-ui" aria-hidden="true"></div>
-      <button class="idle-hit" type="button" aria-label="uclicked : cliquer pour lancer l’intro"></button>
+      <button class="idle-hit" type="button" aria-label="uclicked, sites web sur mesure : cliquer pour lancer l’intro"></button>
       <p class="idle-hint">Cliquez, ça ne mord pas</p>
       <div class="lbox lbox--t"></div>
       <div class="lbox lbox--b"><span class="prog"><i></i></span></div>
@@ -195,7 +195,8 @@ const INTRO = (() => {
     }
     function buildIdleUI() {
       const { x, y, w, asc, p } = idl;
-      idleUI.innerHTML = `<i class="g-rule" style="left:${x}px;width:${w}px;top:${y + p * 2.2}px"></i>`;
+      // la réglette mesure le mot ; la cote, dessous, dit ce qu’on fabrique
+      idleUI.innerHTML = `<i class="g-rule" style="left:${x}px;width:${w}px;top:${y + p * 2.2}px"></i><p class="g-cote" style="left:${x}px;width:${w}px;top:${Math.round(y + p * 2.2 + 22 + Math.max(22, p * 1.6))}px"><i></i><em>sites web sur mesure</em><i></i></p>`;
       Object.assign(hit.style, { left: x + 'px', top: (y - asc) + 'px', width: w + 'px', height: asc + p + 'px' });
     }
 
@@ -207,7 +208,7 @@ const INTRO = (() => {
       const push_ = (an) => { an.pause(); anims.push(an); return an; };
       const build = (el, at, dur) => { el.classList.add('rv'); push_(el.animate([{ '--rv': 0 }, { '--rv': 1 }], { duration: dur, delay: at, fill: 'both', easing: 'cubic-bezier(.3,0,.2,1)' })); };
       const q = (s) => world.querySelector(s), qa = (s) => [...world.querySelectorAll(s)];
-      const mark = qa('.s-head .s-mark path'), wordEl = q('.s-word'), ruler = q('.s-ruler'), nav = qa('.s-nav a'), hcta = q('.s-hcta'), sub = q('.s-sub'), lnk = q('.s-lnk');
+      const mark = qa('.s-head .s-mark path'), wordEl = q('.s-word'), ruler = q('.s-ruler'), nav = qa('.s-nav a'), sub = q('.s-sub'), lnk = q('.s-lnk');
       const drawMark = (at, dur, gap) => mark.forEach((pth, i) => push_(pth.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay: at + i * gap, fill: 'both', easing: 'cubic-bezier(.3,0,.2,1)' })));
       const wipe = (el, at, dur) => push_(el.animate([{ clipPath: 'inset(-4px 100% -4px 0)' }, { clipPath: 'inset(-4px 0% -4px 0)' }], { duration: dur, delay: at, fill: 'both', easing: 'cubic-bezier(.36,0,.64,1)' }));
       const line = (y) => { for (let i = 0; i < T.split.length; i++) if (y < T.split[i]) return i; return T.length - 1; };
@@ -234,7 +235,7 @@ const INTRO = (() => {
           const side = t < R.GO ? smooth(R.WAKE + 120, R.WAKE + 260, t) : 0; // réveillée, elle regarde d’abord où elle va
           return { x: q.x, y: q.y, size: s, z: up, ground: 0, hover: up, turn: tn, nose: nose(t), roll: roll(t), press: pr, look: gaze(f.x - q.x + side * P * 6, f.y - q.y, tn, P * 4), lid: Math.max(1 - wake, lid(t)) };
         };
-        const h0 = R.HEAD; drawMark(h0, 420, 60); build(wordEl, h0 + 80, 420); wipe(ruler, h0 + 200, 500); nav.forEach((e, i) => build(e, h0 + 120 + i * 60, 320)); build(hcta, h0 + 460, 340); build(sub, h0 + 250, 520); build(lnk, h0 + 520, 340); build(cta, h0 + 560, 380);
+        const h0 = R.HEAD; drawMark(h0, 420, 60); build(wordEl, h0 + 80, 420); wipe(ruler, h0 + 200, 500); nav.forEach((e, i) => build(e, h0 + 120 + i * 60, 320)); // le bouton de devis de l’en-tête reste caché : il n’y arrive qu’en quittant l’accueil build(sub, h0 + 250, 520); build(lnk, h0 + 520, 340); build(cta, h0 + 560, 380);
         TL = { short: true, pos, mouseAt, title, press, view: () => ({ aim: () => ({ x: W / 2, y: H / 2 }), pitch: (t) => 17 * (1 - z(t)), yaw: (t) => -5 * (1 - z(t)), z: (t) => lerp(0.97, 1, z(t)) }) };
         return;
       }
@@ -351,9 +352,9 @@ const INTRO = (() => {
 
       /* la page elle-même : chaque élément a son cadre, puis son contenu */
       const D0 = K.HEAD, FRM = [], frm = (el, at, o2 = {}) => { if (!el) return; const b = wbox(el), m = o2.m ?? 7; FRM.push({ t: at, L: o2.pill ? [CONTOUR.pill(b.x, b.y, b.w, b.h)] : null, b: { x0: b.x - m, y0: b.y - m * 0.7, x1: b.x + b.w + m, y1: b.y + b.h + m * 0.7 }, label: o2.size ? `${b.w} × ${b.h}` : '' }); };
-      frm(q('.s-logo'), D0, { m: 10 }); nav.forEach((e, i) => frm(e, D0 + 130 + i * 85, { m: 8 })); frm(hcta, D0 + 560, { pill: 1 }); frm(sub, D0 + 60, { m: 12, size: 1 }); frm(lnk, D0 + 260);
+      frm(q('.s-logo'), D0, { m: 10 }); nav.forEach((e, i) => frm(e, D0 + 130 + i * 85, { m: 8 })); frm(sub, D0 + 60, { m: 12, size: 1 }); frm(lnk, D0 + 260);
       drawMark(D0 + 180, 420, 60); build(wordEl, D0 + 260, 420); wipe(ruler, D0 + 380, 600);
-      nav.forEach((e, i) => build(e, D0 + 330 + i * 85, 300)); build(hcta, D0 + 800, 320); build(sub, D0 + 320, 560); build(lnk, D0 + 480, 340);
+      nav.forEach((e, i) => build(e, D0 + 330 + i * 85, 300)); build(sub, D0 + 320, 560); build(lnk, D0 + 480, 340);
       push_(cta.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { duration: 300, delay: K.INK - 130, fill: 'both', easing: 'cubic-bezier(.36,0,.3,1)' }));
       push_(band.animate([{ clipPath: 'inset(-60% 100% -60% -100%)' }, { clipPath: 'inset(-60% -100% -60% -100%)' }], { duration: 650, delay: K.FLAT - 420, fill: 'both', easing: 'cubic-bezier(.36,0,.3,1)' }));
 
@@ -581,7 +582,7 @@ const INTRO = (() => {
       hp.a = hp.ta = 0; waves = []; heroY = -1; swOff = state === 'done' && played ? now - END : 0; // la houle continue sans à-coup
       world.inert = false; scroller.scrollTop = 0;
       S.ribbon(rib.ph, H * 0.022, rib.off); heroLive(0, now);
-      if (o.mode !== 'still') site = SITE.activate({ root, scroller, world, S, rm, onHero: heroLive, onRise: (n) => { riseAt = n; }, ribbon: rib });
+      if (o.mode !== 'still') site = SITE.activate({ root, scroller, world, S, rm, onHero: heroLive, onRise: (n) => { riseAt = n; }, ribbon: rib, onReplay: o.onReplay });
       if (played && mouse) handOver(last3);
       if (played && (document.activeElement === document.body || root.contains(document.activeElement))) scroller.focus({ preventScroll: true }); // lancée au clavier : on peut continuer au clavier
       if (fromSkip) { scroller.focus({ preventScroll: true }); if (!rm()) root.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); }
@@ -601,6 +602,12 @@ const INTRO = (() => {
       start(e.detail ? { x: e.clientX - r.left, y: e.clientY - r.top } : null);
     });
     skip.addEventListener('click', () => finish(true));
+    /* Le premier geste : faire défiler l’écran d’ouverture lance le film, comme un clic. */
+    const nudge = () => { if (ready && state === 'idle' && !o.short && o.mode !== 'final' && o.startAt == null && o.still == null) start({ x: idl.x + idl.w / 2, y: idl.y - idl.cap * 0.5 }); }; // du milieu du mot, au centre de l’écran
+    const keyNudge = (e) => { if (['ArrowDown', 'PageDown', ' ', 'Spacebar'].includes(e.key) && !e.target.closest?.('input, textarea, select') && state === 'idle') { e.preventDefault(); nudge(); } };
+    root.addEventListener('wheel', (e) => { if (e.deltaY > 0) nudge(); }, { passive: true });
+    root.addEventListener('touchmove', nudge, { passive: true });
+    window.addEventListener('keydown', keyNudge);
     root.addEventListener('pointermove', (e) => {
       const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       if (e.pointerType === 'mouse') mouse = { x, y };
@@ -641,7 +648,7 @@ const INTRO = (() => {
         const go = () => { if (destroyed || state !== 'idle') return; const f = base.shift(); if (f) { f(); prepT = setTimeout(go, 0); } else finish(); };
         prepT = setTimeout(go, 0);
       }
-      else { toIdle(); if (o.startAt != null) seek(o.startAt); else if (o.still != null) peek(o.still); }
+      else { toIdle(); if (o.startAt != null) seek(o.startAt); else if (o.still != null) peek(o.still); else if (o.go) requestAnimationFrame(() => requestAnimationFrame(nudge)); }
     });
 
     return {
@@ -654,7 +661,7 @@ const INTRO = (() => {
       refresh() { if (ready) relayout(); },
       // mesure des mouvements : caméra, souris (page et écran), coin du bouton à l’écran
       probe(t) { const c = camAt(t), m = TL.mouseAt(t, c.z), C = RELIEF3D.camera(c, W, H), b = wbox(cta), p = C.project(m.x, m.y, m.z), q = C.project(b.cx, b.cy, 0); return { x: p.x, y: p.y, turn: m.turn, nose: m.nose, roll: m.roll, up: m.z, size: m.size * p.k, cx: c.x, cy: c.y, z: c.z, pitch: c.pitch, yaw: c.yaw, bx: q.x, by: q.y }; },
-      destroy() { destroyed = true; window.removeEventListener('pointerup', letGo); window.removeEventListener('pointercancel', letGo); cancelAnimationFrame(raf); clearTimeout(autoT); ro.disconnect(); if (site) site.stop(); anims.forEach((a) => a.cancel()); if (d3) d3.destroy(); root.remove(); },
+      destroy() { destroyed = true; window.removeEventListener('keydown', keyNudge); window.removeEventListener('pointerup', letGo); window.removeEventListener('pointercancel', letGo); cancelAnimationFrame(raf); clearTimeout(autoT); ro.disconnect(); if (site) site.stop(); anims.forEach((a) => a.cancel()); if (d3) d3.destroy(); root.remove(); },
     };
   }
 

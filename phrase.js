@@ -191,7 +191,10 @@ const PHRASE = (() => {
     const rows = [...form.querySelectorAll('.fl')].map((el) => {
       const k = el.querySelector('.fk'), f = el.querySelector('input:not([type=hidden])') || null, txt = k.dataset.t;
       k.innerHTML = [...txt].map((c) => `<i>${c === ' ' ? NB : esc(c)}</i>`).join('');
-      return { el, k, f, txt, l: [...k.children].map((n) => ({ n, s: 100 })), to: 100, hit: -1e9, sq: 0 };
+      // le trait d’un champ souligne exactement son texte (ou son aide), le curseur de la démonstration se pose au bout
+      const mk = (cls) => { const n = document.createElement('i'); n.className = cls; n.setAttribute('aria-hidden', 'true'); el.append(n); return n; };
+      const u = f ? mk('fl-u') : null, c = f ? mk('fl-c') : null;
+      return { el, k, f, u, c, txt, l: [...k.children].map((n) => ({ n, s: 100 })), to: 100, hit: -1e9, sq: 0 };
     });
     let raf = 0, last = 0; const fsz = () => parseFloat(getComputedStyle(rows[0].el).fontSize);
     const textOf = (r) => (r.f ? r.f.value || r.f.placeholder : pick().el.dataset.t);
@@ -202,6 +205,7 @@ const PHRASE = (() => {
         const REST = 104, MIN = 54; // le texte passe d’abord de 150 à 72 %, puis la phrase se tasse
         let s = REST; const need = JUSTE.width(t, 700, 72) + (r.f ? 0 : 0.8); if (full && lab(REST) + need > em) { let a = MIN, b = REST; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (lab(m) + need < em) a = m; else b = m; } s = a; }
         r.to = s; const room = em - lab(s) - (r.f ? 0.15 : 0.8), w = JUSTE.fit(t, 700, room, 50, r.f && !r.f.value ? 96 : 140), node = r.f || pick().el; node.style.fontStretch = w.toFixed(1) + '%';
+        if (r.u) { const tx = t ? JUSTE.width(t, 700, w) * fs : 0, x0 = r.f.offsetLeft; r.u.style.left = r.c.style.left = x0 + 'px'; r.u.style.width = Math.min(r.f.clientWidth, Math.max(tx + 0.06 * fs, 1.2 * fs)).toFixed(1) + 'px'; r.c.style.transform = `translateX(${(tx + 0.03 * fs).toFixed(1)}px)`; }
       });
       kick();
     }
@@ -224,7 +228,33 @@ const PHRASE = (() => {
     const light = () => { let ok = true; rows.forEach((r) => { const f = r.el.contains(document.activeElement); r.el.classList.toggle('on', ok || f || !!(r.f && r.f.value)); if (r.f && r.f.required && !r.f.value.trim()) ok = false; }); };
     rows.forEach((r) => { if (r.f) { on(r.f, 'input', () => { target(); hit(r); light(); }); } on(r.el, 'focusin', () => { hit(r, 0.8); light(); }); on(r.el, 'focusout', () => setTimeout(light)); });
     light();
-    return { fit: target, light, bump: (el) => { const r = rows.find((x) => x.el.contains(el)); if (r) hit(r); target(); }, stop() { cancelAnimationFrame(raf); } };
+    const typing = (f, on_) => { rows.forEach((r) => r.el.classList.toggle('typing', on_ && r.f === f)); target(); }; // un seul curseur : celui du champ en cours
+    return { fit: target, light, typing, bump: (el) => { const r = rows.find((x) => x.el.contains(el)); if (r) hit(r); target(); }, stop() { cancelAnimationFrame(raf); } };
+  }
+
+  /* ---------------- La démonstration de saisie (vote : deux tours d’une frappe irrégulière, lettre à lettre, puis l’aide reste) ----------------
+     Elle n’écrit que dans l’aide (placeholder), jamais dans ce que la personne a tapé ; elle s’arrête au premier geste dans le formulaire. */
+  function demo(form, list, { on, rm, step }) {
+    const F = list.map(([n, rounds]) => { const f = form.querySelector(`input[name="${n}"]`); return f ? { f, rounds, ph: f.placeholder } : null; }).filter(Boolean);
+    let tm = [], T = 0, live = false, done = rm() || !F.length, io = null;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const at = (ms, fn) => { T += ms; tm.push(setTimeout(fn, T)); };
+    const set = (x, s) => { if (x.f.value) return; x.f.placeholder = s; if (step) step(x.f, true); };
+    const key = (c) => rnd(55, 150) + (/[ ,]/.test(c) ? rnd(110, 240) : 0) + (Math.random() < 0.13 ? rnd(150, 340) : 0); // une main, pas une machine
+    const play = (x, ops) => { let s = ''; ops.forEach((o) => { if (typeof o === 'number') { at(rnd(160, 280), () => {}); for (let i = 0; i < o; i++) { s = s.slice(0, -1); const v = s; at(rnd(70, 125), () => set(x, v)); } } else for (const c of o) { s += c; const v = s; at(key(c), () => set(x, v)); } }); return s; };
+    const wipe = (x, s, sp = 1) => { for (let i = s.length - 1; i >= 0; i--) { const v = s.slice(0, i); at(rnd(22, 46) * sp, () => set(x, v)); } };
+    function end() { tm.forEach(clearTimeout); tm = []; F.forEach((x) => { x.f.placeholder = x.ph; if (step) step(x.f, false); }); live = false; done = true; }
+    function start() {
+      if (done || live || F.some((x) => x.f.value || x.f === document.activeElement)) return; live = true; T = 0;
+      F.forEach((x) => { at(200, () => set(x, x.ph)); wipe(x, x.ph, 0.7); }); // l’aide s’efface…
+      for (let k = 0; k < 2; k++) { const typed = F.map((x) => { const s = play(x, x.rounds[k]); at(850, () => {}); return s; }); at(1200, () => {}); F.forEach((x, i) => wipe(x, typed[i])); }
+      F.forEach((x) => { for (let i = 1; i <= x.ph.length; i++) { const v = x.ph.slice(0, i); at(rnd(16, 36), () => set(x, v)); } }); // … et revient, pour de bon
+      at(260, end);
+    }
+    const stop = () => { if (live) end(); done = true; if (io) io.disconnect(); };
+    ['focusin', 'pointerdown', 'keydown', 'input'].forEach((ev) => on(form, ev, stop));
+    if (!done) { io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(start, 650); } }, { threshold: 0.9 }); io.observe(F[0].f.closest('.fl, label') || F[0].f); }
+    return { stop };
   }
 
   /* ---------------- Pied de page ---------------- */
@@ -278,5 +308,5 @@ const PHRASE = (() => {
     return { fit, render, hop, stop() { if (D) D.destroy(); } };
   }
 
-  return { JUSTE, OPT, BASE, MOIS, GROUPS, estimHTML, estim, choixHTML, choix, champs, finHTML, fin };
+  return { JUSTE, OPT, BASE, MOIS, GROUPS, estimHTML, estim, choixHTML, choix, champs, demo, finHTML, fin };
 })();

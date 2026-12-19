@@ -47,15 +47,15 @@ const APP = (() => {
   const app = $('#app');
   app.innerHTML = `
   <header class="top">
-    <a class="logo" href="#accueil" data-go="accueil" aria-label="uclicked, retour à l’accueil">${MARK}<span>uclicked</span></a>
-    <a class="pill sm" href="#contact" data-go="contact"><span>Devis</span><i aria-hidden="true">→</i></a>
+    <div class="brand"><a class="logo" href="#accueil" data-go="accueil" aria-label="uclicked, retour à l’accueil">${MARK}<span>uclicked</span></a><button class="re" type="button" data-replay aria-label="Revoir l’intro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 9.2A7 7 0 1 1 5 13.6"/><path d="M4.4 4.6v4.9h4.9"/></svg></button></div>
+    <a class="pill sm hd-dv" href="#contact" data-go="contact"><span>Devis</span><i aria-hidden="true">→</i></a>
   </header>
   <main class="pages" id="pages">
     <section class="pg pg-home" id="accueil">
       <canvas class="home-cv" aria-hidden="true"></canvas>
       <h1 class="sr-only">Bon, vous avez cliqué.</h1>
       <div class="home-low">
-        <p class="sub">UCLICKED est un studio web indépendant. On dessine et on développe des sites sur mesure pour les commerces, les artisans et les indépendants.</p>
+        <p class="sub"><b>Studio web indépendant, par Lucas Dupont.</b> On conçoit et on développe des sites sur mesure pour les commerces, les artisans et les indépendants.</p>
         <div class="act"><a class="pill cta" href="#contact" data-go="contact"><span>Demander un devis</span><i aria-hidden="true">→</i></a><a class="lnk" href="#tarif" data-go="tarif">Voir le prix de départ</a></div>
       </div>
     </section>
@@ -75,7 +75,7 @@ const APP = (() => {
     <section class="pg" id="realisations"><div class="in">
       ${H2(['Trois places', 'à prendre'])}
       <p class="p rv" style="--d:2;margin-top:1.4cqh">Les réalisations du studio s’afficheront ici, avec l’accord des clients. Pour l’instant, ces trois emplacements sont libres.</p>
-      <div class="wk">${PLACES.map((p, i) => `<a class="wk-i rv" style="--d:${3 + i}" href="#contact" data-go="contact" data-pick="nsp"><span class="wk-cv"><canvas data-pg="${p.k}" aria-hidden="true"></canvas></span><span class="wk-t"><b>${p.n}</b><em>Place libre</em><i>Je la prends →</i></span></a>`).join('')}</div>
+      <div class="wk">${PLACES.map((p, i) => `<a class="wk-i rv" style="--d:${3 + i}" href="#contact" data-go="contact" data-pick="nsp"><span class="wk-cv"><canvas data-pg="${p.k}" aria-hidden="true"></canvas></span><span class="wk-t"><b>${p.n}</b><em>Place libre, <i>je la prends →</i></em></span></a>`).join('')}</div>
     </div></section>
 
     <section class="pg" id="methode"><div class="in">
@@ -93,7 +93,7 @@ const APP = (() => {
 
     <section class="pg dk" id="estimation"><div class="in">
       ${H2(['Et pour', 'le vôtre ?'])}
-      <p class="p rv" style="--d:2;margin-top:1cqh">Allumez les mots qui vous concernent. Le prix de départ s’allonge au fur et à mesure.</p>
+      <p class="p rv" style="--d:2;margin-top:1cqh">Allumez les mots qui vous conviennent.</p>
       <p class="ph rv" style="--d:3" role="group" aria-label="Composez votre site : chaque mot souligné est une option">${phHTML}</p>
       <div class="tp rv" style="--d:4"><p class="tp-r" aria-hidden="true"><span>à partir de</span><b class="tp-tot">400${NB}€</b></p><p class="tp-m" aria-hidden="true"></p><div class="tp-bar" aria-hidden="true"><div class="tp-seg"></div></div><p class="sr-only" role="status" aria-live="polite" data-say></p></div>
       <p class="op-note rv" style="--d:5" data-note></p>
@@ -134,7 +134,7 @@ const APP = (() => {
         <p>Mentions légales, confidentialité, cookies <em>[à rédiger]</em></p>
         <div class="ft-row"><button type="button" data-up>Retour en haut ↑</button><button type="button" data-share hidden>Partager</button><button type="button" data-install hidden>Installer l’appli</button><a href="../?pc">Version ordinateur</a></div>
         <p data-ios hidden>Sur iPhone : Partager, puis « Sur l’écran d’accueil ». Le site s’ouvre alors comme une appli.</p>
-        <p>© 2026 UCLICKED</p>
+        <p>© 2026 UCLICKED · Lucas Dupont</p>
       </div>
     </div></section>
   </main>
@@ -319,8 +319,11 @@ const APP = (() => {
     wake();
   }
   function setPage(i) {
-    const was = cur; cur = i; const id = PG[i].id, t = TAB_OF[id] ?? 0;
-    tabA.forEach((a, k) => { if (k === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const was = cur; cur = i; const id = PG[i].id, t = TAB_OF[id] ?? 0, lit = id === 'accueil' ? -1 : t; // sur l’accueil, aucun onglet allumé (la souris attend quand même sur Studio)
+    tabA.forEach((a, k) => { if (k === lit) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const re = $('.re'), dv = $('.hd-dv'), home = id === 'accueil'; // « Revoir l’intro » seulement sur l’accueil ; un seul bouton de devis à la fois (vote de l’affinage)
+    if (re) { re.classList.toggle('off', !home); re.inert = !home; }
+    if (dv) { dv.classList.toggle('off', home); dv.inert = home; dv.toggleAttribute('aria-hidden', home); }
     if (mouse.mode === 'off' || mouse.mode === 'film') return;
     if (id === 'fin' && !RM()) mouse.fin();
     else if (was < 0 || TAB_OF[PG[was].id] !== t || mouse.mode === 'fin') { mouse.tab(t); if (was >= 0) buzz(6); }
@@ -341,6 +344,7 @@ const APP = (() => {
     const g = e.target.closest('[data-go]');
     if (g) { e.preventDefault(); const p = g.dataset.pick; if (p) form.elements.besoin.value = p; if (g.closest('.tabs')) buzz(6); goTo(g.dataset.go); return; }
     if (e.target.closest('[data-up]')) { goTo('accueil'); return; }
+    if (e.target.closest('[data-replay]')) { if (RM() || !api.onReplay) goTo('accueil'); else api.onReplay(); return; } // mouvement réduit : simplement l’accueil
     const sh = e.target.closest('[data-sheet]'); if (sh) { sheet.open(sh.dataset.sheet); return; }
     if (e.target.closest('[data-close]')) sheet.close();
   });
@@ -411,6 +415,8 @@ const APP = (() => {
 
   /* ---------------- Le formulaire : vérifié pour de vrai, l’envoi n’est pas branché ---------------- */
   const form = $('.fm-w'), stEl = $('#m-st'), strip = $('.fm-est');
+  // la même démonstration que sur ordinateur : deux exemples tapés à la main, puis l’aide reste (s’arrête au premier geste)
+  PHRASE.demo(form, [['nom', [['Camille'], ['Sacha']]], ['metier', [['fleuir', 2, 'riste'], ['ostéopathe']]]], { on, rm: RM });
   function attach(text, total) { strip.hidden = false; $('[data-est]', strip).textContent = `« ${text} » Estimation ${total}.`; form.elements.estimation.value = `${text} Estimation ${total}.`; }
   on(strip, 'click', (e) => { if (e.target.closest('[data-unest]')) { strip.hidden = true; form.elements.estimation.value = ''; } });
   on(form, 'submit', (e) => {
@@ -496,6 +502,7 @@ const APP = (() => {
     /* l’appli prend la main : la souris va sur son onglet */
     start() { api.setIntro(null); home.hidden = false; home.amt = null; PG[0].classList.add('on'); mouse.park(); onScroll(); mouse.tab(TAB_OF[PG[cur].id] ?? 0, mouse.m.x < -100 || !mouse.m.a); wake(); },
     onResize: null,
+    onReplay: null, // posé par intro.js : « Revoir l’intro »
   };
   return api;
 })();

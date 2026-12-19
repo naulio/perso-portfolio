@@ -28,21 +28,36 @@
 <script src="relief3d.js"></script>
 <script src="signes.js"></script>
 <script src="phrase.js"></script>
+<script src="ballons.js"></script>
 <script src="site.js"></script>
 <script src="intro.js"></script>
 <script>
 /* Le site en ligne. Première visite : l’intro complète (13 s). Visites suivantes : la version courte (2,5 s).
-   #intro force l’intro complète, #final ouvre directement le site. */
+   #intro force l’intro complète, #final ouvre directement le site.
+   « Revoir l’intro » (logo, pied de page) : la page fond, et le film complet repart aussitôt ; il finit sur l’accueil. */
 (() => {
   const K = 'uclicked-vu', h = location.hash;
   let vu = false; try { vu = !!localStorage.getItem(K); } catch (e) { /* stockage indisponible */ }
   const host = document.getElementById('site');
-  const live = INTRO.create(host, {
-    head: ['Bon,', 'vous avez', 'cliqué.'], short: vu && h !== '#intro', mode: h === '#final' ? 'final' : undefined,
-    onState: (st) => { if (st === 'done') try { localStorage.setItem(K, '1'); } catch (e) { /* rien */ } },
-  });
+  let live = null, busy = false;
+  const make = (x) => {
+    live = INTRO.create(host, Object.assign({
+      head: ['Bon,', 'vous avez', 'cliqué.'], short: vu && h !== '#intro', mode: h === '#final' ? 'final' : undefined,
+      onState: (st) => { if (st === 'done') try { localStorage.setItem(K, '1'); } catch (e) { /* rien */ } },
+      onReplay: replay,
+    }, x));
+    window.SOLO = live;
+  };
+  function replay() {
+    if (busy) return; busy = true;
+    const out = host.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+    out.onfinish = () => {
+      live.destroy(); make({ short: false, mode: undefined, go: true });
+      host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); out.cancel(); busy = false;
+    };
+  }
+  make();
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && live.state !== 'done') live.skip(); });
-  window.SOLO = live;
 })();
 </script>
 </body>

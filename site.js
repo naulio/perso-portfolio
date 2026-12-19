@@ -58,7 +58,7 @@ const SITE = (() => {
     const ch = PHRASE.choixHTML('besoin', [...SERV.map((s) => ({ v: s.k, t: s.opt, sg: s.sg })), { v: 'nsp', t: 'en parler d’abord', sg: 'tasse' }], 'nsp', 'Votre besoin');
     return `
     <header class="s-head">
-      <a class="s-logo" href="#top" data-go="top" aria-label="uclicked, retour en haut">${MARK}<span class="s-wm"><span class="s-word">uclicked</span><i class="s-ruler" aria-hidden="true"><b></b></i></span></a>
+      <div class="s-brand"><a class="s-logo" href="#top" data-go="top" aria-label="uclicked, retour en haut">${MARK}<span class="s-wm"><span class="s-word">uclicked</span><i class="s-ruler" aria-hidden="true"><b></b></i></span></a></div>
       <nav class="s-nav" aria-label="Navigation principale">
         <a href="#studio" data-go="studio">Studio</a><a href="#services" data-go="services">Services</a><a href="#methode" data-go="methode">Méthode</a><a href="#tarif" data-go="tarif">Tarif</a><a href="#contact" data-go="contact">Contact</a>
       </nav>
@@ -68,7 +68,7 @@ const SITE = (() => {
     <section class="s-hero" id="top">
       <h1 class="sr-only">${o.head.join(' ')}</h1>
       <div class="s-low">
-        <p class="s-sub">UCLICKED est un studio web indépendant. On dessine et on développe des sites sur mesure pour les commerces, les artisans et les indépendants.</p>
+        <p class="s-sub"><b>Studio web indépendant, par Lucas Dupont.</b> On conçoit et on développe des sites sur mesure pour les commerces, les artisans et les indépendants.</p>
         <div class="s-act"><a class="s-lnk" href="#tarif" data-go="tarif">Voir le prix de départ</a><a class="s-btn s-cta" href="#contact" data-go="contact"><span>Demander un devis</span><i aria-hidden="true">→</i></a></div>
       </div>
     </section>
@@ -89,12 +89,12 @@ const SITE = (() => {
 
     <section class="s-work" id="realisations">
       <div class="wk-hd">${H2(['Trois places', 'à prendre'])}<p class="s-p">Les réalisations du studio s’afficheront ici, avec l’accord des clients. Pour l’instant, ces trois emplacements sont libres.</p></div>
-      ${PLACES.map((p) => `<a class="wk wk--${p.cls}" href="#contact" data-go="contact" data-lbl="Je la prends"><span class="wk-cv"><canvas data-pg="${p.k}" aria-hidden="true"></canvas></span><span class="wk-c"><b>${p.n}</b><em>Place libre</em></span></a>`).join('')}
+      ${PLACES.map((p) => `<a class="wk wk--${p.cls}" href="#contact" data-go="contact" data-lbl="Prendre"><span class="wk-cv"><canvas data-pg="${p.k}" aria-hidden="true"></canvas></span><span class="wk-c"><b>${p.n}</b><em>Place libre, <i class="wk-go">je la prends <span aria-hidden="true">→</span></i></em></span></a>`).join('')}
     </section>
 
     <section class="s-meth" id="methode"><div class="pin">
       <div class="mt-hd">${H2(['Comment ça se passe'])}</div>
-      <ol class="mt-tr">${STEPS.map((s) => `<li><span class="mt-cv"><canvas data-st="${s.sg}" aria-hidden="true"></canvas></span><div><b>${s.t}</b><p>${s.d}</p></div></li>`).join('')}</ol>
+      <ol class="mt-tr">${STEPS.map((s, i) => `<li><span class="mt-cv"><canvas data-st="${s.sg}" aria-hidden="true"></canvas></span><div><b>${s.t}</b><p>${s.d}</p></div><span class="mt-k" aria-hidden="true">${i + 1}</span></li>`).join('')}</ol>
       <div class="mt-rule" aria-hidden="true"></div>
       <svg class="mt-cur" viewBox="0 0 22 30" aria-hidden="true">${ARROW}</svg>
     </div></section>
@@ -120,7 +120,7 @@ const SITE = (() => {
     </section>
 
     <section class="s-est" id="estimation" data-dark>
-      <div class="pr-hd">${H2(['Et pour le vôtre ?'])}<p class="s-p">Allumez les mots qui vous concernent. Le prix de départ s’allonge au fur et à mesure.</p></div>
+      <div class="pr-hd">${H2(['Et pour le vôtre ?'])}<p class="s-p es-k">Allumez les mots qui vous conviennent.</p></div>
       <div class="es">${PHRASE.estimHTML()}</div>
     </section>
 
@@ -156,8 +156,8 @@ const SITE = (() => {
       <div class="s-fr">
         <nav aria-label="Pied de page"><a href="#studio" data-go="studio">Studio</a><a href="#services" data-go="services">Services</a><a href="#methode" data-go="methode">Méthode</a><a href="#tarif" data-go="tarif">Tarif</a><a href="#contact" data-go="contact">Contact</a></nav>
         <p>Mentions légales, confidentialité, cookies <em>[à rédiger]</em></p>
-        <button class="ft-up" type="button" data-up>Retour en haut <i aria-hidden="true">↑</i></button>
-        <p>© 2026 UCLICKED</p>
+        <p class="ft-btns"><button class="ft-up" type="button" data-up>Retour en haut <i aria-hidden="true">↑</i></button></p>
+        <p>© 2026 UCLICKED · Lucas Dupont</p>
       </div>
     </footer>`;
   };
@@ -179,11 +179,11 @@ const SITE = (() => {
         tp.setAttribute('startOffset', 0); tp.textContent = unit.repeat(2); const two = tx.getComputedTextLength(); tp.textContent = unit; unitW = Math.max(40, two - tx.getComputedTextLength());
         tp.textContent = unit.repeat(Math.ceil((bw * 3) / unitW) + 2);
       },
-      ribbon(ph, amp, off) {
+      ribbon(ph, amp, off, g) { // g : la bosse quand on étire le ruban { x, dy, s }
         if (!bw) return;
-        const n = 60, x0 = -bw, x1 = bw * 2; let up = '', dn = '', mid = '';
+        const n = g ? 150 : 60, x0 = -bw, x1 = bw * 2; let up = '', dn = '', mid = '';
         for (let i = 0; i <= n; i++) {
-          const x = lerp(x0, x1, i / n), y = bh / 2 + wave(x, ph, amp, bw), c = i ? 'L' : 'M', X = x.toFixed(1);
+          const x = lerp(x0, x1, i / n), y = bh / 2 + wave(x, ph, amp, bw) + (g ? g.dy * Math.exp(-(((x - g.x) / g.s) ** 2)) : 0), c = i ? 'L' : 'M', X = x.toFixed(1);
           up += `${c}${X} ${(y - th).toFixed(1)}`; dn = `L${X} ${(y + th).toFixed(1)}` + dn; mid += `${c}${X} ${y.toFixed(1)}`;
         }
         rb.setAttribute('d', up + dn + 'Z'); base.setAttribute('d', mid); tp.setAttribute('startOffset', -(((off % unitW) + unitW) % unitW));
@@ -209,7 +209,7 @@ const SITE = (() => {
     const { root, scroller, world, S } = ctx, RM = ctx.rm();
     const $ = (s) => world.querySelector(s), $$ = (s) => [...world.querySelectorAll(s)];
     const off = []; const on = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); off.push(() => el.removeEventListener(ev, fn, opt)); };
-    const head = $('.s-head'), ruler = $('.s-ruler'), form = $('.s-form'), status = $('.s-status');
+    const head = $('.s-head'), form = $('.s-form'), status = $('.s-status');
     world.classList.toggle('rm', RM);
     let W = 0, H = 0, raf = 0, last = 0, dead = false;
     let cur = scroller.scrollTop, target = cur, tween = null, vel = 0, sv = 0, lastY = cur;
@@ -231,7 +231,40 @@ const SITE = (() => {
     const Rserv = SIGNES.relief($('.sv-cv canvas'), { ink: '#fff', bg: '#111', hair: 0.55, lift: 2.3, pad: 0.08, breathe: 0.16 });
     const Rprice = SIGNES.relief($('.pr-cv canvas'), { draw: { p: tall }, hair: 0.5, lift: 1.8, weight: 0.55, blur: 0.2 });
     const Rplant = SIGNES.relief($('.ho-cv canvas'), { hair: 0.5, lift: 2.1, outside: true, pad: 0.07, breathe: 0.14 });
-    off.push(Rserv.listen($('.sv-cv')), Rprice.listen($('.pr-cv')), Rplant.listen($('.ho-cv')));
+    /* la plante : un clic détache une feuille, qui tombe en se balançant jusqu’au bas de la section blanche,
+       s’y pose, puis repousse sur la plante. Une feuille en vol à la fois, trois au sol au plus. */
+    const hoS = $('.s-host'), hoC = $('.ho-cv'), fallen = []; let leafOn = false;
+    function dropLeaf(x) {
+      if (RM || leafOn || Rplant.key !== 'plante') { Rplant.hit(); return; }
+      leafOn = true;
+      const side = x > Rplant.W / 2 ? 'd' : 'g', [lx, ly, dx, dy] = SIGNES.LEAF[side], b = Rplant.box(), u = b.s / 100;
+      const x0 = Math.min(lx, lx + dx) - 2, x1 = Math.max(lx, lx + dx) + 2, y0 = ly + dy * 1.15 - 2, y1 = ly - dy * 0.1 + 2;
+      const w = (x1 - x0) * u, h = (y1 - y0) * u, sr = hoS.getBoundingClientRect(), cr = hoC.getBoundingClientRect();
+      const left = cr.left - sr.left + b.x + x0 * u, top = cr.top - sr.top + b.y + y0 * u;
+      const t = b.weight * b.P + b.hair, off0 = (((b.r0 - (b.y + y0 * u)) % b.P) + b.P) % b.P; // les rayures tombent pile sur les lignes du dessin
+      const id = 'lf' + Math.round(performance.now()), q = (n) => n.toFixed(2);
+      const d = `M${lx} ${ly}Q${q(lx + dx * 0.15)} ${q(ly + dy * 1.15)} ${lx + dx} ${ly + dy}Q${q(lx + dx * 0.95)} ${q(ly - dy * 0.1)} ${lx} ${ly}Z`;
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      el.setAttribute('class', 'ho-leaf'); el.setAttribute('aria-hidden', 'true'); el.setAttribute('width', q(w)); el.setAttribute('height', q(h));
+      el.innerHTML = `<defs><clipPath id="${id}"><path transform="scale(${q(u)}) translate(${q(-x0)} ${q(-y0)})" d="${d}"/></clipPath><pattern id="${id}p" width="8" height="${q(b.P)}" patternUnits="userSpaceOnUse" y="${q(off0 - t / 2)}"><rect width="8" height="${q(t)}"/></pattern></defs><rect width="100%" height="100%" fill="url(#${id}p)" clip-path="url(#${id})"/>`;
+      el.style.left = q(left) + 'px'; el.style.top = q(top) + 'px'; hoS.append(el);
+      Rplant.show('plante-' + side);
+      // la chute : lente au départ, puis à vitesse constante, en se balançant ; elle finit à plat sur le bas de la section
+      const fall = hoS.clientHeight - top - h * 0.8 - 4, rest = -Math.atan2(dy, dx) * 180 / Math.PI, flat = (((rest + 90) % 180) + 180) % 180 - 90 + (Math.random() - 0.5) * 14;
+      const D = clamp(2500 + fall * 1.1, 2500, 3600), f = 1.6 + Math.random() * 0.5, ph = Math.random() * 6.28, A = Math.min(70, sr.width * 0.05), side0 = side === 'd' ? 1 : -1;
+      const ks = []; for (let i = 0; i <= 48; i++) {
+        const k = i / 48, yk = (k - (1 - Math.exp(-4 * k)) / 4) / (1 - (1 - Math.exp(-4)) / 4), s = Math.sin(6.283 * f * k + ph) * (1 - 0.25 * k);
+        const end = smooth(0.82, 1, k), r = lerp(s * 34, flat, end) + (1 - end) * side0 * 10 * k;
+        ks.push({ transform: `translate(${q(side0 * 30 * k + A * (s - Math.sin(ph)))}px, ${q(fall * yk)}px) rotate(${q(r)}deg)` });
+      }
+      const an = el.animate(ks, { duration: D, easing: 'linear', fill: 'forwards' });
+      an.onfinish = () => {
+        if (dead) return; fallen.push(el); if (fallen.length > 3) { const o = fallen.shift(); o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' }).onfinish = () => o.remove(); }
+        setTimeout(() => { if (dead) return; Rplant.morph('plante', 'grow'); setTimeout(() => { leafOn = false; }, 950); }, 900); // on passe l’arroser : elle repousse
+      };
+    }
+    off.push(() => { $$('.ho-leaf').forEach((e) => e.remove()); });
+    off.push(Rserv.listen($('.sv-cv')), Rprice.listen($('.pr-cv')), Rplant.listen(hoC, (x) => dropLeaf(x)));
     const wk = $$('.wk').map((a) => {
       const cv = a.querySelector('canvas'), w = { a, cv, k: cv.dataset.pg, amt: 0.72, to: 0.72 };
       w.r = SIGNES.relief(cv, { draw: SIGNES.PAGES, hair: 0.5, lift: 2.2, weight: 0.6, blur: 0.25 }); off.push(w.r.listen(a));
@@ -245,12 +278,14 @@ const SITE = (() => {
     function measure() {
       W = scroller.clientWidth; H = scroller.clientHeight; if (!W) return;
       for (const k in secs) M[k] = { y: secs[k].offsetTop, h: secs[k].offsetHeight };
+      dockY = cta.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - head.offsetHeight - 8; // le bouton de l’accueil touche l’en-tête
+      edgeMeasure();
       heads.forEach((h) => { h.c = null; });
       if (mW === W && mH === H) return; mW = W; mH = H; // le reste ne dépend que de la taille de la fenêtre
       S.ribbonGeom();
       // préparer un relief coûte 10 à 40 ms : un à la fois, dans l’ordre de la page, pour que la fin de l’intro reste fluide
       const jobs = [() => S.inlineSize(), () => fit(Rserv, $('.sv-cv canvas'), 44, SERV[0].sg), ...wk.map((w) => () => fit(w.r, w.cv, 50, w.k)), ...st.map((s) => () => fit(s.r, s.cv, 36, s.k)),
-        () => fit(Rprice, $('.pr-cv canvas'), 62, 'p'), () => pickInc(incI, true), () => ES.fit(), () => fit(Rplant, $('.ho-cv canvas'), 40, $('.ho-cv canvas').dataset.sg), () => { CH.fit(); FL.fit(); }, () => FT.fit()];
+        () => fit(Rprice, $('.pr-cv canvas'), 62, 'p'), () => pickInc(incI, true), () => ES.fit(), () => fit(Rplant, $('.ho-cv canvas'), 40, $('.ho-cv canvas').dataset.sg), () => Rplant.warm(['plante-d', 'plante-g']), () => { CH.fit(); FL.fit(); }, () => FT.fit()];
       clearTimeout(jobT);
       const next = () => { if (dead) return; const f = jobs.shift(); if (f) { f(); jobT = setTimeout(next, 45); } }; jobT = setTimeout(next, 60);
     }
@@ -266,16 +301,34 @@ const SITE = (() => {
       onOpen: (h) => { const b = $('.fl-w').getBoundingClientRect().top - scroller.getBoundingClientRect().top, over = b + h + 30 - H; if (over > 0) tweenTo(scroller.scrollTop + Math.min(over, b - 20), 620); },
       onChange: () => { if (FL) { FL.bump($('.fl-w .fl')); FL.light(); } } });
     FL = PHRASE.champs(form, { ...tools, pick: () => CH });
+    // deux exemples tapés à la main dans le nom puis le métier (une faute corrigée au premier tour), puis l’aide reste
+    const DM = PHRASE.demo(form, [['nom', [['Camille'], ['Sacha']]], ['metier', [['fleuir', 2, 'riste'], ['ostéopathe']]]], { ...tools, step: FL.typing });
+    off.push(() => DM.stop());
     const FT = PHRASE.fin($('.s-foot'), { ...tools});
 
     /* ---- ce qui est compris : le cadre de l’intro se pose sur le groupe choisi ---- */
-    const incB = $$('.in-l button'), incP = $$('.in-p'), incF = $('.in-fr'); let incI = 0;
+    const incB = $$('.in-l button'), incP = $$('.in-p'), incF = $('.in-fr'), incL = $('.in-l'), incX = []; let incI = 0;
     function pickInc(i, quiet) {
-      incI = i; const b = incB[i].firstElementChild, w = b.offsetWidth + 22, h = b.offsetHeight + 12;
+      const was = incI; incI = i;
+      if (quiet) incX.forEach((x, k) => { if (x) x.kill(); incX[k] = null; }); // la page change de taille : les ballons s’effacent
       incB.forEach((x, k) => { x.setAttribute('aria-selected', String(k === i)); x.tabIndex = k === i ? 0 : -1; }); incP.forEach((x, k) => { x.classList.toggle('on', k === i); x.inert = k !== i; });
+      const b = incB[i].firstElementChild, w = b.offsetWidth + 22, h = b.offsetHeight + 12; // mesuré une fois la catégorie passée en gras
       incF.style.transition = quiet ? 'none' : ''; Object.assign(incF.style, { left: b.offsetLeft - 11 + 'px', top: b.offsetTop - 6 + 'px', width: w + 'px', height: h + 'px' }); incF.lastElementChild.textContent = `${w} × ${h}`;
+      if (was !== i && incX[was]) incX[was].deflate(getComputedStyle(world).getPropertyValue('--ink-2').trim()); // le cadre s’en va : la catégorie d’avant se dégonfle
     }
-    incB.forEach((b, i) => { on(b, 'click', () => pickInc(i)); on(b, 'pointerenter', (e) => { if (e.pointerType === 'mouse') pickInc(i); }); });
+    // un petit secret : appuyer sur la catégorie choisie la fait gonfler dans son cadre, qui ne bouge pas (ballons.js)
+    function puff(i) {
+      if (RM || typeof BALLONS === 'undefined') return;
+      if (incX[i] && incX[i].alive) { incX[i].inflate(); return; }
+      const s = incB[i].firstElementChild, bw = parseFloat(getComputedStyle(incF).borderTopWidth) || 0;
+      incX[i] = BALLONS.press(s, incL, { x: s.offsetLeft - 11 + bw, y: s.offsetTop - 6 + bw, w: s.offsetWidth + 22 - 2 * bw, h: s.offsetHeight + 12 - 2 * bw });
+    }
+    let incD = -1; // à la souris, ça gonfle dès qu’on appuie ; au doigt et au clavier, au clic sur la catégorie déjà choisie
+    incB.forEach((b, i) => {
+      on(b, 'pointerdown', (e) => { incD = -1; if (e.pointerType === 'mouse' && e.button === 0 && i === incI) { incD = i; puff(i); } });
+      on(b, 'click', () => { if (incD === i) { incD = -1; return; } if (i !== incI) pickInc(i); else puff(i); });
+      on(b, 'pointerenter', (e) => { if (e.pointerType === 'mouse') pickInc(i); });
+    });
     on($('.in-l'), 'keydown', (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], n = incB.length, to = d ? (incI + d + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1; if (to < 0) return; e.preventDefault(); pickInc(to); incB[to].focus(); });
 
     /* ---- titres : les lettres s’élargissent en arrivant, et s’écrasent sous le curseur comme une touche ---- */
@@ -308,7 +361,7 @@ const SITE = (() => {
     function setServ(i, p) {
       if (i !== svCur) {
         svCur = i; svI.forEach((a, k) => { a.classList.toggle('on', k === i); a.inert = k !== i; }); svB.forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-        Rserv.morph(SERV[i].sg, Rserv.W * 0.5, Rserv.H * 0.55);
+        Rserv.morph(SERV[i].sg);
       }
       svB.forEach((b, k) => { b.firstElementChild.style.transform = `scaleX(${k < i ? 1 : k > i ? 0 : p.toFixed(3)})`; });
     }
@@ -322,12 +375,14 @@ const SITE = (() => {
       const at = y + 38, inS = (m) => at > m.y && at < m.y + m.h;
       head.classList.toggle('solid', y > 8);
       head.classList.toggle('inv', (inS(M.serv) && (RM || y < M.serv.y + M.serv.h - 1.85 * H)) || inS(M.est) || inS(M.contact));
-      if (Math.abs(vel) > 1.2) head.classList.toggle('up', vel > 0 && y > H * 0.5);
-      ruler.style.setProperty('--prog', (y / Math.max(1, scroller.scrollHeight - H)).toFixed(4));
+      const dk = docked ? y > dockY - 36 : y > dockY; if (dk !== docked) setDock(dk, true);
+      if (Math.abs(vel) > 1.2) head.classList.toggle('up', vel > 0 && y > Math.max(H * 0.5, dockY + H * 0.6)); // l’en-tête reste le temps qu’on voie le bouton s’y poser
+      if (y < H * 0.5) head.classList.remove('up'); // en haut de page, l’en-tête est toujours là, même après un saut (« Retour en haut »)
       if (ink) ctx.onHero(y, now);
       if (vis(M.band, y)) {
         const s = Math.abs(sv); rp += dt * (RM ? 0 : 0.0006 + Math.min(0.004, s * 0.00011)); rOff += RM ? 0 : dt * (0.05 + s * 0.018) * (sv < -0.5 ? -1 : 1);
-        if (ink) S.ribbon(rp, RM ? H * 0.012 : H * (0.022 + Math.min(0.05, s * 0.0015)), rOff);
+        if (gr.on || Math.abs(gr.dy) > 0.05 || Math.abs(gr.v) > 0.5) { const k = gr.on ? 900 : 170, c = gr.on ? 55 : 9, t = dt / 1000; gr.v += (k * (gr.to - gr.dy) - c * gr.v) * t; gr.dy += gr.v * t; } else gr.dy = gr.v = 0;
+        if (ink) S.ribbon(rp, RM ? H * 0.012 : H * (0.022 + Math.min(0.05, s * 0.0015)), rOff, gr.dy ? gr : null);
       }
       if (vis(M.about, y)) {
         S.statement(RM ? 1 : clamp((y + H * 0.34 - M.about.y) / (M.about.h - H * 0.95), 0, 1));
@@ -387,13 +442,98 @@ const SITE = (() => {
     };
     const goTo = (id) => (id === 'top' && !RM && cur > H * 2.5 ? rewind() : tweenTo(id === 'top' ? 0 : world.querySelector('#' + id).offsetTop));
 
+    /* ---- le ruban s’étire : on l’attrape, une bosse suit la main, il revient en ressort quand on le lâche.
+       Seule sa forme noire réagit (le reste de la bande laisse passer les clics) ; la molette n’est jamais retenue. ---- */
+    const rbEl = $('.s-rib .rb'), bandEl = $('.s-band'), gr = { x: 0, dy: 0, v: 0, s: 100, to: 0, y0: 0, on: false };
+    const soft = (d) => { const L = H * 0.14; return Math.sign(d) * L * (1 - Math.exp(-Math.abs(d) / L)); };
+    on(rbEl, 'pointerdown', (e) => { if (RM || e.button) return; const r = bandEl.getBoundingClientRect(); Object.assign(gr, { on: true, y0: e.clientY, d0: gr.dy, x: e.clientX - r.left, s: r.width * 0.1, to: gr.dy }); rbEl.setPointerCapture(e.pointerId); root.classList.add('rb-grab'); e.preventDefault(); });
+    on(rbEl, 'pointermove', (e) => { if (!gr.on) return; gr.x = e.clientX - bandEl.getBoundingClientRect().left; gr.to = soft(gr.d0 + e.clientY - gr.y0); });
+    const rbUp = () => { if (!gr.on) return; gr.on = false; gr.to = 0; root.classList.remove('rb-grab'); };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => on(rbEl, ev, rbUp));
+
+    /* ---- un seul « Demander un devis ». Celui de l’accueil monte avec la page ; en touchant l’en-tête, il s’y loge comme une
+       goutte aspirée : une copie décorative fait le trajet sous un filtre « goo ». En remontant, il redescend à sa place.
+       Un seul des deux boutons est actif à la fois, pour le clavier comme pour les lecteurs d’écran. ---- */
+    const hcta = $('.s-hcta'), cta = $('.s-cta');
+    const fx = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); fx.setAttribute('class', 'dk-fx'); fx.setAttribute('aria-hidden', 'true');
+    fx.innerHTML = '<filter id="dk-f" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 26 -11"/></filter>';
+    const goo = document.createElement('div'); goo.className = 'dk-goo'; goo.hidden = true; goo.setAttribute('aria-hidden', 'true'); goo.innerHTML = '<i></i><i></i><i></i>';
+    root.append(fx, goo);
+    const [gA, gP, gB] = goo.querySelectorAll('i');
+    let docked = null, dockY = 1e9, gAn = [];
+    const pop = (el) => el.animate([{ transform: 'scale(1.08, .86)' }, { transform: 'scale(.97, 1.04)', offset: 0.5 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
+    function setDock(d, anim) {
+      if (d === docked) return; const first = docked === null; docked = d;
+      hcta.inert = !d; cta.inert = d; hcta.toggleAttribute('aria-hidden', !d); cta.toggleAttribute('aria-hidden', d);
+      gAn.forEach((a) => a.cancel()); gAn = []; goo.hidden = true;
+      if (!anim || RM || first) { head.classList.toggle('dock', d); cta.style.visibility = d ? 'hidden' : ''; return; }
+      const rr = root.getBoundingClientRect(), box = (el) => { const b = el.getBoundingClientRect(); return { x: b.left - rr.left, y: b.top - rr.top, w: b.width, h: b.height }; };
+      const s = box(d ? cta : hcta), t = box(d ? hcta : cta), L = Math.min(s.x, t.x) - 40, T = Math.min(s.y, t.y) - 40;
+      Object.assign(goo.style, { left: L + 'px', top: T + 'px', width: Math.max(s.x + s.w, t.x + t.w) + 40 - L + 'px', height: Math.max(s.y + s.h, t.y + t.h) + 40 - T + 'px', color: getComputedStyle(d ? cta : hcta).backgroundColor });
+      const place = (el, r) => Object.assign(el.style, { left: r.x - L + 'px', top: r.y - T + 'px', width: r.w + 'px', height: r.h + 'px' });
+      place(gA, s); place(gP, s); place(gB, t); goo.hidden = false;
+      if (d) cta.style.visibility = 'hidden'; else head.classList.remove('dock');
+      const dx = t.x - s.x, dy = t.y - s.y, sx = t.w / s.w, sy = t.h / s.h, D = 480, ez = 'cubic-bezier(.45,0,.25,1)';
+      const tf = (u, a, b, kx = 1, ky = 1) => `translate(${(dx * a).toFixed(1)}px, ${(dy * b).toFixed(1)}px) scale(${(lerp(1, sx, u) * kx).toFixed(3)}, ${(lerp(1, sy, u) * ky).toFixed(3)})`;
+      // la goutte se tasse, s’étire vers sa place, s’y écrase un peu ; l’ancienne place se vide, la nouvelle se remplit
+      gAn = [gP.animate([{ transform: tf(0, 0, 0) }, { transform: tf(0.1, -0.02, -0.08, 0.96, 1.12), offset: 0.18 }, { transform: tf(0.6, 0.55, 0.62, 0.86, 1.32), offset: 0.55 }, { transform: tf(1, 1, 1, 1.1, 0.84), offset: 0.84 }, { transform: tf(1, 1, 1) }], { duration: D, easing: ez, fill: 'forwards' }),
+        gA.animate([{ transform: 'scale(1)' }, { transform: 'scale(.62, .5)', offset: 0.35 }, { transform: 'scale(0)', offset: 0.62 }, { transform: 'scale(0)' }], { duration: D, easing: ez, fill: 'forwards' }),
+        gB.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: 0.42 }, { transform: 'scale(.5, .4)', offset: 0.6 }, { transform: 'scale(1.06, .92)', offset: 0.86 }, { transform: 'scale(1)' }], { duration: D, easing: ez, fill: 'forwards' })];
+      gAn[0].onfinish = () => {
+        gAn.forEach((a) => a.cancel()); gAn = []; goo.hidden = true;
+        if (d) { head.classList.add('dock'); pop(hcta); } else { cta.style.visibility = ''; pop(cta); [...cta.children].forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); }
+      };
+    }
+
+    /* ---- la réglette de bord : toute la page à l’échelle, un grand trait par section ; le repère orange, c’est vous ----
+       Elle se lit sur le blanc comme sur le noir (mode « différence ») ; chaque trait mène à sa section. */
+    const EDGE = [['top', 'Accueil'], ['studio', 'Studio'], ['services', 'Services'], ['realisations', 'Réalisations'], ['methode', 'Méthode'], ['tarif', 'Tarif'], ['estimation', 'Estimation'], ['entretien', 'Entretien'], ['contact', 'Contact'], ['fin', 'Fin']];
+    // deux calques posés l’un sur l’autre : l’échelle (mélangée au fond) et, au-dessus, les boutons, le repère et le nom
+    const egSc = document.createElement('div'); egSc.className = 'eg-box eg-sc'; egSc.setAttribute('aria-hidden', 'true');
+    const RE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 9.2A7 7 0 1 1 5 13.6"/><path d="M4.4 4.6v4.9h4.9"/></svg>';
+    egSc.innerHTML = `<i class="eg-line"></i>${EDGE.map(() => '<i class="eg-k"></i>').join('')}${EDGE.map(([, t]) => `<span class="eg-n">${t}</span>`).join('')}<span class="eg-rv">${RE}intro</span>`;
+    const edge = document.createElement('nav'); edge.className = 'eg-box s-edge'; edge.setAttribute('aria-label', 'Où vous êtes dans la page');
+    // au pied de la réglette, seulement autour de l’accueil : revoir l’intro (le dessin est dans le calque mélangé, le bouton ici)
+    edge.innerHTML = `${EDGE.map(([id, t]) => `<button class="eg-t" type="button" data-to="${id}" aria-label="Aller à : ${t}"></button>`).join('')}<b class="eg-m" aria-hidden="true"></b><button class="eg-re" type="button" data-replay aria-label="Revoir l’intro" data-lbl="Revoir l’intro"></button>`;
+    root.append(egSc, edge);
+    const egK = [...egSc.querySelectorAll('.eg-k')], egT = [...edge.querySelectorAll('.eg-t')], egM = edge.querySelector('.eg-m'), egN = [...egSc.querySelectorAll('.eg-n')];
+    let egH = 0, egY = [], egCur = -1, egLast = -1, egT0 = 0, egQuiet = 0, egTalk = false, egHov = -1, egTop = null;
+    // le nom d’une section s’écrit à la verticale sous son trait : celle où l’on est pendant le défilement, ou celle qu’on survole
+    const egName = () => { const k = egHov >= 0 ? egHov : egTalk ? egCur : -1; egN.forEach((n, j) => n.classList.toggle('on', j === k)); };
+    function edgeMeasure() {
+      egH = edge.clientHeight; const mx = Math.max(1, max());
+      egY = EDGE.map(([id]) => (id === 'top' ? 0 : world.querySelector('#' + id).offsetTop));
+      EDGE.forEach((_, i) => { const t = (clamp(egY[i] / mx, 0, 1) * 100).toFixed(3) + '%'; egK[i].style.top = t; egT[i].style.top = t; egN[i].style.top = t; });
+      egLast = -1;
+    }
+    function edgeAt(y, now) {
+      if (!egH) return;
+      const top = y < H * 0.55; if (top !== egTop) { egTop = top; egSc.classList.toggle('top', top); edge.classList.toggle('top', top); }
+      if (Math.abs(y - egLast) > 0.5) {
+        egLast = y; egQuiet = now; const py = (clamp(y / Math.max(1, max()), 0, 1) * egH).toFixed(1) + 'px';
+        egM.style.transform = `translateY(${py})`;
+        let i = 0; egY.forEach((t, k) => { if (t <= y + H * 0.5) i = k; }); if (y >= max() - 4) i = EDGE.length - 1; // tout en bas : le pied de page
+        if (i !== egCur) {
+          egCur = i; egName();
+          egK.forEach((k, j) => k.classList.toggle('on', j === i));
+          egT.forEach((b, j) => { if (j === i) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current'); });
+        }
+        if (now - egT0 > 1200 && !egTalk) { egTalk = true; egName(); } // le nom de la section s’affiche quand la page bouge…
+      }
+      if (egTalk && now - egQuiet > 1500) { egTalk = false; egName(); } // … et s’efface quand la page s’arrête
+    }
+    function replay() { if (RM || !ctx.onReplay) { goTo('top'); scroller.focus({ preventScroll: true }); } else ctx.onReplay(); } // mouvement réduit : simplement l’accueil
+    on(edge, 'click', (e) => { if (e.target.closest('[data-replay]')) return replay(); const b = e.target.closest('.eg-t'); if (b) goTo(b.dataset.to); });
+    const egOver = (e) => { const b = e.target.closest && e.target.closest('.eg-t'); egHov = b ? egT.indexOf(b) : -1; egName(); };
+    on(edge, 'pointerover', egOver); on(edge, 'focusin', egOver); on(edge, 'pointerout', () => { egHov = -1; egName(); }); on(edge, 'focusout', () => { egHov = -1; egName(); });
+
     function loop(now) {
       raf = 0; if (dead) return;
       const dt = last ? Math.min(50, now - last) : 16; last = now;
       if (tween) { const u = clamp((now - tween.t) / tween.d, 0, 1), e = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2; cur = lerp(tween.a, tween.b, e); scroller.scrollTop = cur; if (u >= 1) tween = null; }
       else if (Math.abs(target - cur) > 0.4) { cur += (target - cur) * (1 - Math.exp(-dt / 95)); scroller.scrollTop = cur; }
       const y = scroller.scrollTop; vel = y - lastY; sv += (vel - sv) * 0.12; lastY = y;
-      if (W) { scenes(y, now, dt); stepHeads(now, dt); if (vel && !(++tick % 6)) hover(); }
+      if (W) { scenes(y, now, dt); stepHeads(now, dt); edgeAt(y, now); if (vel && !(++tick % 6)) hover(); }
       raf = requestAnimationFrame(loop);
     }
 
@@ -401,6 +541,7 @@ const SITE = (() => {
     on(world, 'click', (e) => {
       const a = e.target.closest('[data-go]');
       if (a) { e.preventDefault(); if (a.dataset.pick) CH.set(a.dataset.pick); goTo(a.dataset.go); return; }
+      if (e.target.closest('[data-replay]')) { replay(); return; }
       if (e.target.closest('[data-up]')) { FT.hop(); setTimeout(() => { if (dead) return; goTo('top'); scroller.focus({ preventScroll: true }); }, RM ? 0 : 380); return; }
       const b = e.target.closest('.sv-tabs button');
       if (b) { const i = +b.dataset.i; if (RM) { setServ(i, 1); Rserv.show(SERV[i].sg); } else tweenTo(M.serv.y + ((i + 0.12) / SERV.length) * (M.serv.h - 2 * H), 900); }
@@ -423,7 +564,7 @@ const SITE = (() => {
     const c0 = root.querySelector('.s-cur'), ring = c0.querySelector('b'), lab = c0.querySelector('em');
     const cp = { x: -100, y: -100, rx: -100, ry: -100 }; let cRaf = 0;
     const cLoop = () => { cRaf = 0; cp.rx += (cp.x - cp.rx) * 0.24; cp.ry += (cp.y - cp.ry) * 0.24; const t = `translate3d(${cp.rx.toFixed(1)}px,${cp.ry.toFixed(1)}px,0)`; ring.style.transform = t; lab.style.transform = t; if (Math.abs(cp.x - cp.rx) + Math.abs(cp.y - cp.ry) > 0.2) cRaf = requestAnimationFrame(cLoop); };
-    const under = (t) => { const l = t && t.closest('[data-lbl]'); if (l) lab.textContent = l.dataset.lbl; c0.classList.toggle('lbl', !!l); c0.classList.toggle('hov', !!t && !l && !!t.closest('a, button, summary, [role=option], .s-ck')); c0.classList.toggle('txt', !!t && !!t.closest('input:not([type=checkbox]), textarea')); };
+    const under = (t) => { const l = t && t.closest('[data-lbl]'); if (l) lab.textContent = l.dataset.lbl; c0.classList.toggle('lbl', !!l); c0.classList.toggle('hov', !!t && !l && !!t.closest('a, button, summary, [role=option], .s-ck, .rb')); c0.classList.toggle('txt', !!t && !!t.closest('input:not([type=checkbox]), textarea')); };
     // la page défile sous une souris immobile : on regarde ce qui passe dessous
     hover = () => { if (c0.classList.contains('on')) { const r = root.getBoundingClientRect(); under(document.elementFromPoint(cp.x + r.left, cp.y + r.top)); } };
     on(root, 'pointermove', (e) => {
@@ -441,15 +582,23 @@ const SITE = (() => {
     });
 
     measure(); if (RM) setServ(0, 1);
+    egT0 = performance.now();
+    if (!RM) {
+      const ez = 'cubic-bezier(.3,0,.2,1)';
+      egSc.querySelector('.eg-line').animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 900, delay: 300, easing: ez, fill: 'backwards' });
+      egK.forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 380 + (egY[i] / Math.max(1, max())) * 820, easing: ez, fill: 'backwards' }));
+      egM.animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: egM.style.transform || 'none' }], { duration: 420, delay: 1150, easing: ez, fill: 'backwards' });
+    }
     const ro = new ResizeObserver(measure); ro.observe(world); ro.observe(scroller);
     raf = requestAnimationFrame(loop);
     return {
       goTo, tweenTo, M, get H() { return H; },
       stop() {
-        dead = true; if (up) up.cancel(); clearTimeout(jobT); cancelAnimationFrame(raf); cancelAnimationFrame(cRaf); ro.disconnect(); [ES, CH, FL, FT].forEach((x) => x.stop()); off.forEach((f) => f());
+        dead = true; edge.remove(); egSc.remove(); gAn.forEach((a) => a.cancel()); goo.remove(); fx.remove(); head.classList.remove('dock'); hcta.inert = cta.inert = false; hcta.removeAttribute('aria-hidden'); cta.removeAttribute('aria-hidden'); cta.style.visibility = ''; if (up) up.cancel(); clearTimeout(jobT); cancelAnimationFrame(raf); cancelAnimationFrame(cRaf); ro.disconnect(); [ES, CH, FL, FT].forEach((x) => x.stop()); off.forEach((f) => f());
         head.classList.remove('up', 'solid', 'inv'); c0.className = 's-cur'; sv0.style.cssText = ''; tr.style.transform = '';
         $$('.s-btn, .wk').forEach((b) => { b.style.transform = ''; }); svI.forEach((a) => { a.inert = false; });
         heads.forEach((h) => { h.el.classList.remove('in'); h.i.forEach((l) => { l.n.style.fontStretch = ''; }); });
+        incX.forEach((x) => x && x.kill());
       },
     };
   }
