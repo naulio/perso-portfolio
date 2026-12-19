@@ -307,27 +307,16 @@ const SITE = (() => {
     const FT = PHRASE.fin($('.s-foot'), { ...tools});
 
     /* ---- ce qui est compris : le cadre de l’intro se pose sur le groupe choisi ---- */
-    const incB = $$('.in-l button'), incP = $$('.in-p'), incF = $('.in-fr'), incL = $('.in-l'), incX = []; let incI = 0;
+    const incB = $$('.in-l button'), incP = $$('.in-p'), incF = $('.in-fr'); let incI = 0;
     function pickInc(i, quiet) {
-      const was = incI; incI = i;
-      if (quiet) incX.forEach((x, k) => { if (x) x.kill(); incX[k] = null; }); // la page change de taille : les ballons s’effacent
+      incI = i;
       incB.forEach((x, k) => { x.setAttribute('aria-selected', String(k === i)); x.tabIndex = k === i ? 0 : -1; }); incP.forEach((x, k) => { x.classList.toggle('on', k === i); x.inert = k !== i; });
       const b = incB[i].firstElementChild, w = b.offsetWidth + 22, h = b.offsetHeight + 12; // mesuré une fois la catégorie passée en gras
       incF.style.transition = quiet ? 'none' : ''; Object.assign(incF.style, { left: b.offsetLeft - 11 + 'px', top: b.offsetTop - 6 + 'px', width: w + 'px', height: h + 'px' }); incF.lastElementChild.textContent = `${w} × ${h}`;
-      if (was !== i && incX[was]) incX[was].deflate(getComputedStyle(world).getPropertyValue('--ink-2').trim()); // le cadre s’en va : la catégorie d’avant se dégonfle
     }
-    // un petit secret : appuyer sur la catégorie choisie la fait gonfler dans son cadre, qui ne bouge pas (ballons.js)
-    function puff(i) {
-      if (RM || typeof BALLONS === 'undefined') return;
-      if (incX[i] && incX[i].alive) { incX[i].inflate(); return; }
-      const s = incB[i].firstElementChild, bw = parseFloat(getComputedStyle(incF).borderTopWidth) || 0;
-      incX[i] = BALLONS.press(s, incL, { x: s.offsetLeft - 11 + bw, y: s.offsetTop - 6 + bw, w: s.offsetWidth + 22 - 2 * bw, h: s.offsetHeight + 12 - 2 * bw });
-    }
-    let incD = -1; // à la souris, ça gonfle dès qu’on appuie ; au doigt et au clavier, au clic sur la catégorie déjà choisie
     incB.forEach((b, i) => {
-      on(b, 'pointerdown', (e) => { incD = -1; if (e.pointerType === 'mouse' && e.button === 0 && i === incI) { incD = i; puff(i); } });
-      on(b, 'click', () => { if (incD === i) { incD = -1; return; } if (i !== incI) pickInc(i); else puff(i); });
-      on(b, 'pointerenter', (e) => { if (e.pointerType === 'mouse') pickInc(i); });
+      on(b, 'click', () => pickInc(i));
+      on(b, 'pointerenter', (e) => { if (e.pointerType === 'mouse') pickInc(i); }); // à la souris, survoler suffit
     });
     on($('.in-l'), 'keydown', (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], n = incB.length, to = d ? (incI + d + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1; if (to < 0) return; e.preventDefault(); pickInc(to); incB[to].focus(); });
 
@@ -625,7 +614,6 @@ const SITE = (() => {
         head.classList.remove('up', 'solid', 'inv'); c0.className = 's-cur'; sv0.style.cssText = ''; tr.style.transform = '';
         $$('.s-btn, .wk').forEach((b) => { b.style.transform = ''; }); svI.forEach((a) => { a.inert = false; });
         heads.forEach((h) => { h.el.classList.remove('in'); h.i.forEach((l) => { l.n.style.fontStretch = ''; }); });
-        incX.forEach((x) => x && x.kill());
       },
     };
   }

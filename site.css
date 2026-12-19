@@ -287,14 +287,13 @@ body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--text);
 .in-h { margin: 0 0 2.2cqh; font: 900 clamp(17px, min(1.7cqw, 3cqh), 36px)/1.1 var(--disp); font-stretch: 125%; letter-spacing: -.02em; }
 .in-g { display: grid; grid-template-columns: 44fr 56fr; gap: 3cqw; flex: 1; min-height: 0; }
 .in-l { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 8px 0; }
-.in-l button { padding: 0; border: 0; background: none; color: var(--ink-2); font: 500 clamp(17px, min(1.65cqw, 3.1cqh), 38px)/1.2 var(--text); letter-spacing: -.015em; text-align: left; transition: color .25s; }
+.in-l button { padding: 0; border: 0; background: none; color: #767676; font: 500 clamp(17px, min(1.65cqw, 3.1cqh), 38px)/1.2 var(--text); letter-spacing: -.015em; text-align: left; transition: color .25s; }
 .in-l button span { display: block; margin-left: 11px; white-space: nowrap; font-variant-ligatures: none; transition: color .25s; }
-.in-l button:is([aria-selected=true], :hover) { color: var(--ink); } .in-l button[aria-selected=true] { font-weight: 600; } .in-l button:focus-visible { outline: none; } .in-l button:focus-visible span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.in-l button:is([aria-selected=true], :hover) { color: #000; } .in-l button[aria-selected=true] { font-weight: 700; } /* la catégorie choisie : noir franc et gras, les autres restent grises */ .in-l button:focus-visible { outline: none; } .in-l button:focus-visible span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .in-fr { position: absolute; z-index: 2; border: 1.5px solid var(--orange); pointer-events: none; transition: left .42s var(--out), top .42s var(--out), width .42s var(--out), height .42s var(--out); }
 .in-fr b { position: absolute; width: 7px; height: 7px; margin: -4px; background: var(--bg); border: 1.5px solid var(--orange); }
 .in-fr b:nth-child(1) { left: 0; top: 0; } .in-fr b:nth-child(2) { left: 100%; top: 0; } .in-fr b:nth-child(3) { left: 100%; top: 100%; } .in-fr b:nth-child(4) { left: 0; top: 100%; }
 .in-fr em { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); font: 600 clamp(12px, .85cqw, 18px)/1 var(--text); font-style: normal; color: var(--orange-t); white-space: nowrap; }
-.in-l .bl-cv { position: absolute; z-index: 1; pointer-events: none; } /* les lettres-ballons, sous le cadre */
 .in-ps { display: grid; min-height: 0; } .in-p { grid-area: 1 / 1; visibility: hidden; } .in-p.on { visibility: visible; }
 .in-p ul { display: flex; flex-direction: column; height: 100%; margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
 .in-p li { display: flex; align-items: center; flex: 0 1 20%; min-height: 0; border-bottom: 1px solid var(--hair2); font-size: clamp(15px, min(1.36cqw, 2.5cqh), 32px); line-height: 1.22; letter-spacing: -.01em; opacity: 0; transform: translateY(-7px); }
